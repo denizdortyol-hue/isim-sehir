@@ -24,6 +24,10 @@ const key=s=>fold(norm(s)).replace(/ /g,'');
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function catName(id,st){if(CATS[id])return CATS[id];const c=((st||S||{}).settings||{}).custom||[];const f=c.find(x=>x.id===id);return f?f.name:'Kategori'}
 
+/* ================= ses kapatma ve oda rozeti ================= */
+const IKN=window.IKON||{};function muteLbl(){const m=muted();$('#mute').innerHTML=m?(IKN.sesKapali||'🔇'):(IKN.sesAcik||'🔊');$('#mute').setAttribute('aria-label',m?'Sesi aç':'Sesi kapat')}
+muteLbl();$('#mute').addEventListener('click',()=>{try{localStorage.setItem('aos_mute',muted()?'0':'1')}catch(e){}muteLbl()});
+document.querySelectorAll('.ik[data-ik]').forEach(e=>{e.innerHTML=IKN[e.dataset.ik]||''});$('#hostpin').innerHTML=(IKN.kilit||'')+'Oda sahibisin: oyun bitene kadar bu sayfa açık kalsın';
 /* ================= büyük yazı ================= */
 if(LS.get('is2_big',false))document.body.classList.add('big');
 $('#bigtxt').addEventListener('click',()=>{const on=document.body.classList.toggle('big');LS.set('is2_big',on);$('#bigtxt').textContent=on?'A−':'A+'});
@@ -278,7 +282,8 @@ function tick(){requestAnimationFrame(tick);updConn();
   const sec=Math.ceil(rem/1000);if(low&&sec!==tick.s&&sec>0){tick.s=sec;beep(520,.06)}
   if(rem<=0&&!locked){locked=true;sendAnswers(true);document.querySelectorAll('#p-form input').forEach(i=>i.disabled=true);const w=$('#p-wait');w.style.display='block';w.textContent='Süren doldu! Ek süresi olanlar yazmaya devam ediyor…';$('#b-stop').disabled=true}}
 requestAnimationFrame(tick);
-let AC=null;function beep(f,d,v=.12){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+function muted(){try{return localStorage.getItem('aos_mute')==='1'}catch(e){return false}}
+let AC=null;function beep(f,d,v=.12){if(muted())return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 document.addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}},{once:true});
 $('#takeover').addEventListener('click',()=>{if(!S||H)return;H=new Host(S.code,sess.pid,sess.nick,S);H.R.hostPid=sess.pid;sess.host=true;saveSess();H.start()});
 
@@ -343,7 +348,7 @@ function confetti(){const cv=$('#confetti'),c=cv.getContext('2d');cv.width=inner
 
 /* ================= sonuç kartı ================= */
 function cardCanvas(){const W=1080,Hh=1350,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const c=cv.getContext('2d');
-  const g=c.createLinearGradient(0,0,W,Hh);g.addColorStop(0,'#3b8a8f');g.addColorStop(1,'#46699a');c.fillStyle=g;c.fillRect(0,0,W,Hh);
+  const g=c.createLinearGradient(0,0,W,Hh);g.addColorStop(0,'#21584a');g.addColorStop(1,'#173b33');c.fillStyle=g;c.fillRect(0,0,W,Hh);
   c.fillStyle='rgba(255,255,255,.06)';for(let i=-Hh;i<W;i+=80){c.beginPath();c.moveTo(i,0);c.lineTo(i+40,0);c.lineTo(i+40+Hh,Hh);c.lineTo(i+Hh,Hh);c.fill()}
   const F=(w,s)=>`${w} ${s}px 'Baloo 2', Nunito, sans-serif`;c.textAlign='center';c.fillStyle='#fff';c.font=F(800,92);c.fillText('İsim Şehir',W/2,150);
   c.font=F(700,40);c.globalAlpha=.9;c.fillText(new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+' · aile gecesi',W/2,210);c.globalAlpha=1;
@@ -393,7 +398,7 @@ function renderChat(){const l=$('#chatlog');l.innerHTML=chatLog.map(x=>`<div><b>
 /* ================= yönlendirici ================= */
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo({top:0})}
 function show2(id){if($('#s-hist').classList.contains('on'))return;if(!$('#'+id).classList.contains('on'))show(id)}
-function render(){if(!S||!sess)return;const ph=S.phase;
+function render(){if(!S||!sess)return;const ph=S.phase;$('#hostpin').style.display=isHost()?'flex':'none';
   if(lastPhase==='play'&&ph!=='play')sendAnswers(true);
   if(ph!=='results')stopReveal();
   if(ph==='lobby'){show2('s-lobby');renderLobby()}

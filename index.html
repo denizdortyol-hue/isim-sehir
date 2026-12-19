@@ -5,19 +5,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>İsim Şehir · Canlı</title>
 <meta name="description" content="Ailenle ve arkadaşlarınla canlı İsim Şehir oyna. Linke tıkla, takma adını yaz, katıl.">
-<meta property="og:title" content="İsim Şehir · Canlı">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dörtyol Aile Oyun Salonu">
+<meta property="og:title" content="İsim Şehir · Aile Oyun Salonu">
 <meta property="og:description" content="Linke tıkla, takma adını yaz, oyuna katıl. Ücretsiz, üyelik yok.">
-<meta name="theme-color" content="#2f7379">
+<meta name="theme-color" content="#1f5446">
+<meta property="og:image" content="https://denizdortyol-hue.github.io/img/og-isim-sehir.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://denizdortyol-hue.github.io/isim-sehir/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Outfit:wght@500;600;700;800&family=Nunito:wght@600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#2f7379;--ink:#26324a;--card:#fffaf2;--y:#f4c95d;--g:#3a9f74;--r:#d65a5a;--mut:#6e7487;--line:#ebe2d4;--coral:#ec8a6f}
+:root{--bg:#1f5446;--ink:#2a2622;--card:#fbf5e9;--y:#d8b15a;--g:#3f8a6a;--r:#b5434f;--mut:#6f665a;--line:#e8dcc6;--coral:#8a3242;
+--noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;min-height:100%}
 body{min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 12% 8%,rgba(244,201,93,.28),transparent 42%),radial-gradient(circle at 92% 85%,rgba(236,138,111,.30),transparent 45%),radial-gradient(circle at 80% 20%,rgba(120,170,220,.22),transparent 40%),repeating-linear-gradient(135deg,transparent 0 30px,rgba(255,255,255,.025) 30px 60px),linear-gradient(165deg,#2f7379 0%,#3a7d85 45%,#46699a 100%)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--noise),radial-gradient(ellipse at 50% -10%,rgba(255,214,140,.26),transparent 55%),radial-gradient(circle at 95% 90%,rgba(138,50,66,.35),transparent 45%),linear-gradient(170deg,#21584a 0%,#1c4a3e 55%,#173b33 100%);background-blend-mode:soft-light,normal,normal,normal}
 body.big .wrap,body.big #rv .rvin,body.big #chat{zoom:1.22}
-h1,h2,h3,.b{font-family:'Baloo 2',Nunito,system-ui,sans-serif;line-height:1.05;margin:0}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:800;line-height:1.08;margin:0}.b{font-family:Outfit,Nunito,sans-serif;margin:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
@@ -26,9 +34,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes in{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 6px 0 rgba(20,45,60,.14),0 16px 34px rgba(20,45,60,.16);margin-bottom:16px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 22px;border-radius:16px;background:var(--y);color:var(--ink);font:800 20px 'Baloo 2',sans-serif;box-shadow:0 5px 0 #c49a3a;transition:transform .08s;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 22px;border-radius:16px;background:var(--y);color:var(--ink);font:800 20px Outfit,sans-serif;box-shadow:0 5px 0 #c49a3a;transition:transform .08s;text-decoration:none}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c49a3a}
-.btn.dark{background:#2f7379;color:#fff;box-shadow:0 5px 0 #1d4b50}
+.btn.dark{background:linear-gradient(#2a6b58,#1f5446);color:#fbf5e9;box-shadow:0 5px 0 #123a30}
 .btn.ghost{background:#f5eee3;box-shadow:0 5px 0 #dfd2bd}
 .btn.wide{width:100%}
 .btn.sm{min-height:44px;font-size:17px;padding:0 16px}
@@ -41,22 +49,24 @@ input.t:focus{border-color:var(--ink);background:#fffaf2;outline:none}
 .row>*{flex:1 1 auto}
 .err{color:var(--r);font-weight:800;min-height:1.4em;margin:8px 0 0}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;margin-bottom:14px;padding-right:52px}
-.top .lg{font:800 24px 'Baloo 2',sans-serif;display:flex;align-items:center;gap:8px}
+.top .lg{font:800 24px Outfit,sans-serif;display:flex;align-items:center;gap:8px}
 .top .lg i{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--y);color:var(--ink);font-style:normal;transform:rotate(-6deg);box-shadow:0 3px 0 #c49a3a}
 .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.18);color:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px}
 h3.h{font-size:24px;margin-bottom:10px}
-.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 18px 'Baloo 2',sans-serif}
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 18px Outfit,sans-serif}
+#mute svg{width:24px;height:24px}.ik{display:inline-block;width:26px;height:26px;vertical-align:middle}.ik svg{width:100%;height:100%}#hostpin svg{width:15px;height:15px}
+.top{padding-right:104px!important}
 </style>
 </head>
 <body>
-<button id="bigtxt" aria-label="Yazıyı büyüt" style="position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:30;width:44px;height:44px;border-radius:14px;background:#fffaf2;font:800 18px 'Baloo 2',sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.18)">A+</button>
+<button id="mute" aria-label="Sesi kapat" style="position:fixed;top:calc(10px + env(safe-area-inset-top));right:62px;z-index:30;width:44px;height:44px;border-radius:14px;background:#fbf5e9;color:#2a2622;display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.25)"></button><button id="bigtxt" aria-label="Yazıyı büyüt" style="position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:30;width:44px;height:44px;border-radius:14px;background:#fffaf2;font:800 18px Outfit,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.18)">A+</button>
 <div class="wrap">
 
 <!-- ================= GİRİŞ ================= -->
 <style>
 .hero{text-align:center;color:#fff;padding:26px 0 18px}
 .tiles{display:flex;justify-content:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-.tiles span{display:grid;place-items:center;width:52px;height:58px;border-radius:12px;background:#fffaf2;color:var(--ink);font:800 34px 'Baloo 2',sans-serif;box-shadow:0 5px 0 rgba(0,0,0,.18);animation:bob 2.4s ease-in-out infinite}
+.tiles span{display:grid;place-items:center;width:52px;height:58px;border-radius:12px;background:#fffaf2;color:var(--ink);font:800 34px Outfit,sans-serif;box-shadow:0 5px 0 rgba(0,0,0,.18);animation:bob 2.4s ease-in-out infinite}
 .tiles span:nth-child(odd){background:var(--y)}
 .tiles span:nth-child(2){animation-delay:.15s}.tiles span:nth-child(3){animation-delay:.3s}.tiles span:nth-child(4){animation-delay:.45s}
 @keyframes bob{50%{transform:translateY(-6px) rotate(-3deg)}}
@@ -64,7 +74,7 @@ h3.h{font-size:24px;margin-bottom:10px}
 .hero p{font-size:18px;font-weight:700;margin:8px auto 0;max-width:30em;opacity:.95}
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
 .how div{background:#f8f1e6;border-radius:14px;padding:10px;text-align:center;font-size:14px;font-weight:700}
-.how b{display:block;font:800 26px 'Baloo 2',sans-serif;color:var(--bg)}
+.how b{display:block;font:800 26px Outfit,sans-serif;color:var(--bg)}
 </style>
 <section class="scr on" id="s-enter">
   <a href="../" style="display:inline-block;color:#fff;text-decoration:none;font-weight:800;opacity:.9;padding:4px 0">← Oyun Salonu</a>
@@ -89,13 +99,13 @@ h3.h{font-size:24px;margin-bottom:10px}
     </form>
     <div class="how"><div><b>1</b>Oda kur, linki paylaş</div><div><b>2</b>Harf gelince yaz</div><div><b>3</b>Sözlük ve aile puanlasın</div></div>
   </div>
-  <button class="btn ghost wide" id="b-hist1">🏆 Aile şampiyonluk tablosu</button>
+  <button class="btn ghost wide" id="b-hist1"><span class="ik" data-ik="kupa"></span>Aile şampiyonluk tablosu</button>
 </section>
 
 <!-- ================= LOBİ ================= -->
 <style>
 .code{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.code b{font:800 52px/1 'Baloo 2',sans-serif;letter-spacing:6px}
+.code b{font:800 52px/1 Outfit,sans-serif;letter-spacing:6px}
 .share{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .share .btn{min-height:46px;font-size:17px;flex:1 1 140px}
 .plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -112,7 +122,7 @@ h3.h{font-size:24px;margin-bottom:10px}
 .cats button.cu{border-color:#c9b6ff}
 .cats button:disabled{cursor:default}
 .presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.presets button{flex:1 1 30%;min-height:46px;border-radius:14px;background:#fff4d1;font:800 16px 'Baloo 2',sans-serif}
+.presets button{flex:1 1 30%;min-height:46px;border-radius:14px;background:#fff4d1;font:800 16px Outfit,sans-serif}
 .addcat{display:flex;gap:8px;margin-top:10px}
 .addcat input{flex:1;height:44px;border-radius:12px;border:2px solid var(--line);background:#fffcf6;padding:0 12px;font-weight:700}
 .sel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
@@ -150,7 +160,7 @@ h3.h{font-size:24px;margin-bottom:10px}
 <!-- ================= OYUN ================= -->
 <style>
 .lhead{display:flex;align-items:center;gap:14px}
-.letter{flex:none;display:grid;place-items:center;width:96px;height:104px;border-radius:22px;background:var(--y);font:800 76px/1 'Baloo 2',sans-serif;box-shadow:0 6px 0 #c49a3a;transform:rotate(-4deg)}
+.letter{flex:none;display:grid;place-items:center;width:96px;height:104px;border-radius:22px;background:radial-gradient(ellipse at 35% 25%,#f3d98f,#d8b15a 65%,#b8902f);color:#2a2622;font:800 72px/1 Fraunces,Georgia,serif;box-shadow:0 1px 0 #fff3c8 inset,0 6px 0 #8a6a24,0 12px 20px rgba(0,0,0,.25);transform:rotate(-4deg)}
 .letter.spin{animation:spin .12s linear infinite}
 @keyframes spin{50%{transform:rotate(4deg) scale(.95)}}
 .letter.pop{animation:popL .6s cubic-bezier(.2,1.8,.4,1)}
@@ -158,18 +168,21 @@ h3.h{font-size:24px;margin-bottom:10px}
 .tbar{height:14px;border-radius:999px;background:#f3ebdf;overflow:hidden;margin-top:8px}
 .tbar i{display:block;height:100%;background:var(--g);transition:width .25s linear}
 .tbar.low i{background:var(--r)}
-.time{font:800 40px/1 'Baloo 2',sans-serif}
-.time.low{color:var(--r);animation:pulse .5s ease-in-out infinite alternate}
-@keyframes pulse{to{transform:scale(1.08)}}
-.qs{display:grid;gap:10px;margin-top:4px}
-.q{display:flex;align-items:center;gap:10px;background:#fffcf6;border:2px solid var(--line);border-radius:16px;padding:6px 6px 6px 14px}
-.q:focus-within{border-color:var(--ink);background:#fffaf2}
-.q label{flex:none;width:7.2em;font:800 18px 'Baloo 2',sans-serif;overflow:hidden;text-overflow:ellipsis}
-.q input{flex:1;height:46px;border:0;background:transparent;font-size:19px;font-weight:700;outline:none}
-.q.ok{border-color:var(--g)}.q.bad{border-color:#f3a8b2}
+.time{font:800 40px/1 Outfit,sans-serif}
+.time{font-variant-numeric:tabular-nums}
+.time.low{color:var(--r);animation:pulse .5s ease-in-out infinite alternate,tremble .14s linear infinite}
+@keyframes pulse{to{transform:scale(1.1)}}@keyframes tremble{25%{translate:-1.5px 0}75%{translate:1.5px 0}}
+.tbar.low{animation:tremble .14s linear infinite}
+.qs{display:grid;gap:0;margin:-18px;padding:18px 14px 18px 46px;border-radius:22px;position:relative;background:linear-gradient(90deg,transparent 34px,rgba(181,67,79,.45) 34px,rgba(181,67,79,.45) 36px,transparent 36px),repeating-linear-gradient(#fffdf6 0 51px,#a9c4d8 51px 52px),#fffdf6;box-shadow:inset 0 0 30px rgba(160,130,80,.12)}
+.qs::before{content:"";position:absolute;left:12px;top:22px;bottom:22px;width:10px;background:radial-gradient(circle,#1c4a3e 0 4px,transparent 5px) 0 0/10px 52px repeat-y;opacity:.55}
+.q{display:flex;align-items:flex-end;gap:10px;background:transparent;border:0;border-radius:0;padding:0 4px;height:52px}
+.q:focus-within{background:rgba(216,177,90,.14)}
+.q label{flex:none;width:6.6em;font:700 16px Outfit,sans-serif;color:#6f665a;overflow:hidden;text-overflow:ellipsis;padding-bottom:12px}
+.q input{flex:1;height:44px;border:0;background:transparent;font:600 22px/1 'Caveat','Comic Sans MS',Nunito,cursive;color:#1f3f7a;outline:none;padding-bottom:4px}
+.q.ok input{color:#1f5f45}.q.bad input{color:#b5434f;text-decoration:underline wavy rgba(181,67,79,.6)}
 .stopbar{background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;font-weight:800;margin-bottom:12px;display:none}
 .stopbar.on{display:block;animation:shake .4s}
-.special{background:var(--y);color:var(--ink);border-radius:16px;padding:10px 14px;font:800 22px 'Baloo 2',sans-serif;text-align:center;margin-bottom:12px;display:none;box-shadow:0 5px 0 #c49a3a}
+.special{background:var(--y);color:var(--ink);border-radius:16px;padding:10px 14px;font:800 22px Outfit,sans-serif;text-align:center;margin-bottom:12px;display:none;box-shadow:0 5px 0 #c49a3a}
 .special.on{display:block;animation:popL .6s cubic-bezier(.2,1.8,.4,1)}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .prog{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
@@ -178,6 +191,7 @@ h3.h{font-size:24px;margin-bottom:10px}
 .waitbox{display:none;text-align:center;font-weight:800;color:var(--mut);padding:8px 0 0}
 </style>
 <section class="scr" id="s-play">
+  <div id="hostpin" style="display:none;align-items:center;gap:6px;background:rgba(251,245,233,.14);border:1px solid rgba(251,245,233,.25);color:#fbf5e9;border-radius:999px;padding:4px 10px;font-weight:800;font-size:13px;margin:0 0 10px;width:max-content;max-width:100%"></div>
   <div class="top"><span class="chip" id="p-round"></span><span class="chip">Oda <b id="p-code" style="margin-left:4px"></b></span></div>
   <div class="special" id="p-special"></div>
   <div class="stopbar" id="p-stop"></div>
@@ -212,11 +226,11 @@ h3.h{font-size:24px;margin-bottom:10px}
 .note{background:#fff4d1;border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;margin:10px 0 0}
 .mine{display:grid;gap:6px}
 .ans{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#fffcf6;flex-wrap:wrap}
-.ans .k{flex:none;width:5.4em;font:800 15px 'Baloo 2',Nunito,sans-serif;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+.ans .k{flex:none;width:5.4em;font:800 15px Outfit,Nunito,sans-serif;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
 .ans .v{flex:1;font-weight:800;font-size:16px;overflow-wrap:break-word;hyphens:auto}
 .ans .v small{display:block;font-weight:700;font-size:13px;color:var(--mut)}
 .ans.pend{background:#fff6d6}
-.pts{flex:none;min-width:48px;text-align:center;font:800 20px 'Baloo 2',sans-serif;border-radius:12px;padding:4px 8px}
+.pts{flex:none;min-width:48px;text-align:center;font:800 20px Outfit,sans-serif;border-radius:12px;padding:4px 8px}
 .pts.p40,.pts.p20{background:var(--y)}.pts.p10{background:#d6f5e5;color:#0d6b3f}.pts.p5{background:#e6efff;color:#2346a0}.pts.p0{background:#f5eee3;color:var(--mut)}
 .mark{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900}
 .mark.y{background:var(--g)}.mark.n{background:var(--r)}.mark.e{background:#dfd2bd}.mark.q{background:#e0b04a}
@@ -229,10 +243,10 @@ h3.h{font-size:24px;margin-bottom:10px}
 .tabs button.on{background:var(--ink);color:#fff}
 .board{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .board li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#fffcf6;font-weight:800}
-.board .rk{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#ebe2d4;font:800 16px 'Baloo 2',sans-serif}
+.board .rk{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#ebe2d4;font:800 16px Outfit,sans-serif}
 .board li:nth-child(1) .rk{background:var(--y)}.board li:nth-child(2) .rk{background:#d9dde6}.board li:nth-child(3) .rk{background:#eab78a}
 .board .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.board .sc{font:800 22px 'Baloo 2',sans-serif}
+.board .sc{font:800 22px Outfit,sans-serif}
 .board .gain{font-size:14px;color:var(--g);font-weight:800}
 .board li.me{outline:2px solid var(--ink)}
 </style>
@@ -254,8 +268,8 @@ h3.h{font-size:24px;margin-bottom:10px}
 <style>
 .pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:10px 0 18px;color:#fff}
 .pod div{flex:1;max-width:150px;text-align:center}
-.pod .bar{border-radius:16px 16px 0 0;display:grid;place-items:start center;padding-top:10px;font:800 40px 'Baloo 2',sans-serif;color:var(--ink)}
-.pod .n{font:800 18px 'Baloo 2',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .bar{border-radius:16px 16px 0 0;display:grid;place-items:start center;padding-top:10px;font:800 40px Outfit,sans-serif;color:var(--ink)}
+.pod .n{font:800 18px Outfit,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pod .s{font-weight:800;opacity:.9;margin-bottom:6px}
 .funny{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .funny li{background:#fff6d6;border-radius:12px;padding:8px 12px;font-weight:700}
@@ -266,7 +280,7 @@ h3.h{font-size:24px;margin-bottom:10px}
   <div class="pod" id="f-pod"></div>
   <div class="card"><h3 class="h">Final tablosu</h3><ol class="board" id="f-board"></ol></div>
   <div class="card" id="f-funnycard"><h3 class="h">Gecenin en komik cevapları 😂</h3><ul class="funny" id="f-funny"></ul></div>
-  <div class="row"><button class="btn" id="b-card">📸 Sonuç kartını paylaş</button><button class="btn ghost" id="b-hist2">🏆 Şampiyonluk tablosu</button></div>
+  <div class="row"><button class="btn" id="b-card">📸 Sonuç kartını paylaş</button><button class="btn ghost" id="b-hist2"><span class="ik" data-ik="kupa"></span>Şampiyonluk tablosu</button></div>
   <div style="height:12px"></div>
   <button class="btn dark wide" id="b-again" style="min-height:60px;font-size:22px">Yeni oyun</button>
   <p id="f-wait" style="color:#fff;text-align:center;font-weight:800"></p>
@@ -280,10 +294,10 @@ h3.h{font-size:24px;margin-bottom:10px}
 .ht td.n{text-align:right}.ht th.n{text-align:right}
 .glist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .glist li{background:#fffcf6;border-radius:14px;padding:10px 12px;font-weight:700}
-.glist b{font-family:'Baloo 2',sans-serif;font-size:18px}
+.glist b{font-family:Outfit,sans-serif;font-size:18px}
 </style>
 <section class="scr" id="s-hist">
-  <div class="top"><div class="lg"><i>🏆</i>Şampiyonluk</div></div>
+  <div class="top"><div class="lg"><i class="ik" data-ik="kupa"></i>Şampiyonluk</div></div>
   <div class="card"><h3 class="h">Aile şampiyonluk tablosu</h3><p class="mut" style="margin:-4px 0 12px;font-weight:700;font-size:14px">Bu cihazda oynanan bütün oyunlar. Oyuncular takma adlarıyla eşleştirilir.</p><div style="overflow-x:auto"><table class="ht" id="h-table"></table></div></div>
   <div class="card"><h3 class="h">Son oyunlar</h3><ul class="glist" id="h-games"></ul></div>
   <div class="card"><h3 class="h">Efsane cevaplar 😂</h3><ul class="funny" id="h-funny"></ul></div>
@@ -298,14 +312,14 @@ h3.h{font-size:24px;margin-bottom:10px}
 #rv.on{display:block}
 #rv .rvin{max-width:620px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 16px 30px;color:#fff}
 #rv .rvtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#rv .rvcat{font:800 clamp(34px,9vw,52px)/1 'Baloo 2',sans-serif;margin:18px 0 6px;animation:popL .5s cubic-bezier(.2,1.8,.4,1)}
+#rv .rvcat{font:800 clamp(34px,9vw,52px)/1 Outfit,sans-serif;margin:18px 0 6px;animation:popL .5s cubic-bezier(.2,1.8,.4,1)}
 #rv .rvsub{font-weight:800;opacity:.8}
 #rv .rvlist{display:grid;gap:10px;margin-top:16px}
 #rv .rvi{display:flex;align-items:center;gap:10px;background:#fffaf2;color:var(--ink);border-radius:16px;padding:12px 14px;animation:flip .45s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes flip{from{transform:rotateX(90deg) scale(.9);opacity:0}}
 #rv .rvi .v{flex:1;font-weight:800;font-size:18px;overflow-wrap:break-word}
 #rv .rvi .v small{display:block;color:var(--mut);font-size:13px}
-#rv .rvc{margin-top:16px;background:var(--y);color:var(--ink);border-radius:16px;padding:12px 14px;font:800 22px 'Baloo 2',sans-serif;text-align:center;animation:popL .5s cubic-bezier(.2,1.8,.4,1)}
+#rv .rvc{margin-top:16px;background:var(--y);color:var(--ink);border-radius:16px;padding:12px 14px;font:800 22px Outfit,sans-serif;text-align:center;animation:popL .5s cubic-bezier(.2,1.8,.4,1)}
 #rv .dots{display:flex;gap:6px}#rv .dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3)}#rv .dots i.on{background:var(--y)}
 </style>
 <div id="rv"><div class="rvin"><div class="rvtop"><div class="dots" id="rv-dots"></div><button class="btn sm ghost" id="rv-skip">Geç ⏭</button></div><div class="rvcat" id="rv-cat"></div><div class="rvsub" id="rv-sub"></div><div class="rvlist" id="rv-list"></div><div id="rv-com"></div></div></div>
@@ -343,6 +357,7 @@ h3.h{font-size:24px;margin-bottom:10px}
 <button id="takeover" class="btn dark" style="display:none;position:fixed;left:16px;right:84px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:42">Oda sahibine ulaşılamıyor · Odayı ben yöneteyim</button>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"></script>
-<script src="app.js?v=5"></script>
+<script src="../ortak/ikon.js?v=1"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
