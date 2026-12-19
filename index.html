@@ -263,7 +263,7 @@ const av=n=>`<span class="av" style="background:${col(n)}">${esc(String(n).charA
 const CATS={isim:'İsim',sehir:'Şehir',hayvan:'Hayvan',bitki:'Bitki',esya:'Eşya',ulke:'Ülke',meslek:'Meslek',yemek:'Yemek',renk:'Renk',spor:'Spor dalı',marka:'Marka'};
 const ALL=Object.keys(CATS);
 const LETTERS='ABCÇDEFGHİKLMNOÖPRSŞTUÜVYZ'.split('');
-const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081'];
+const BROKERS=['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081'];
 const PREFIX='isimsehir-canli/v1/';
 const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'ABCDEFGHJKLMNPRSTUVYZ23456789'[b%29]).join('');
 const pidGen=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,14);
@@ -331,7 +331,7 @@ async function enter(create){
   try{localStorage.setItem('is_nick',nick)}catch(err){}
   $('#b-join').disabled=$('#b-create').disabled=true;e.textContent='Bağlanılıyor…';e.style.color='var(--mut)';
   try{
-    if(!client)await connect(create?[0,1,2]:[qB,...[0,1,2].filter(i=>i!==qB)]);
+    if(!client)await connect(create?[0,1,2,3]:[qB,...[0,1,2,3].filter(i=>i!==qB)]);
   }catch(err){e.style.color='';e.textContent='Oyun sunucusuna bağlanılamadı. İnternet bağlantını kontrol edip tekrar dene.'+(qp.get('debug')?' ['+(window.mqtt?'lib ok':'lib yok')+' · '+String(err&&err.message||err)+']':'');$('#b-join').disabled=$('#b-create').disabled=false;return}
   e.style.color='';e.textContent='';$('#b-join').disabled=$('#b-create').disabled=false;
   if(create){
@@ -537,7 +537,7 @@ function render(){if(!S||!sess)return;const ph=S.phase;
 /* ================= açılışta oturumu sürdür ================= */
 (async()=>{
   if(!sess||!sess.code||(qCode&&qCode!==sess.code))return;
-  try{await connect([sess.b||0,0,1,2].filter((v,i,a)=>a.indexOf(v)===i))}catch(e){$('#e-enter').textContent='Oyun sunucusuna bağlanılamadı. Sayfayı yenileyip tekrar dene.';return}
+  try{await connect([sess.b||0,0,1,2,3].filter((v,i,a)=>a.indexOf(v)===i))}catch(e){$('#e-enter').textContent='Oyun sunucusuna bağlanılamadı. Sayfayı yenileyip tekrar dene.';return}
   if(sess.host){let saved=null;try{saved=JSON.parse(localStorage.getItem('is2_host')||'null')}catch(e){}
     H=new Host(sess.code,sess.pid,sess.nick);if(saved&&saved.code===sess.code){H.R=saved;if(H.R.phase==='play'||H.R.phase==='checking'){H.R.phase='checking';setTimeout(()=>H.judge(),2500)}}
     attachClient(sess.code);H.start()}
