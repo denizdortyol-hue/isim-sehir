@@ -332,7 +332,7 @@ async function enter(create){
   $('#b-join').disabled=$('#b-create').disabled=true;e.textContent='Bağlanılıyor…';e.style.color='var(--mut)';
   try{
     if(!client)await connect(create?[0,1,2]:[qB,...[0,1,2].filter(i=>i!==qB)]);
-  }catch(err){e.style.color='';e.textContent='Oyun sunucusuna bağlanılamadı. İnternet bağlantını kontrol edip tekrar dene.';$('#b-join').disabled=$('#b-create').disabled=false;return}
+  }catch(err){e.style.color='';e.textContent='Oyun sunucusuna bağlanılamadı. İnternet bağlantını kontrol edip tekrar dene.'+(qp.get('debug')?' ['+(window.mqtt?'lib ok':'lib yok')+' · '+String(err&&err.message||err)+']':'');$('#b-join').disabled=$('#b-create').disabled=false;return}
   e.style.color='';e.textContent='';$('#b-join').disabled=$('#b-create').disabled=false;
   if(create){
     const c=rid(5);sess={code:c,pid:pidGen(),nick,host:true,b:brokerIdx};saveSess();
