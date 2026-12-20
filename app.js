@@ -12,7 +12,8 @@ const ALL=Object.keys(CATS);
 const LETTERS='ABCÇDEFGHİKLMNOÖPRSŞTUÜVYZ'.split('');
 const HARD=['Ç','Ö','Ü','V','Y'];
 const PRESETS={klasik:{cats:['isim','sehir','hayvan','bitki','esya','ulke'],time:90,easy:false,surprise:false},cocuk:{cats:['isim','hayvan','meyve','renk','oyuncak','cizgi'],time:120,easy:true,surprise:true},hizli:{cats:['isim','sehir','hayvan','esya'],time:45,easy:false,surprise:true}};
-const BROKERS=['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081'];
+let BROKERS=['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081'];
+{const q=new URLSearchParams(location.search).get('brokers');if(q&&/^ws:\/\/localhost/.test(q))BROKERS=q.split(',')}
 const PREFIX='isimsehir-canli/v1/';
 const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'ABCDEFGHJKLMNPRSTUVYZ23456789'[b%29]).join('');
 const pidGen=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,14);
@@ -50,7 +51,21 @@ async function loadLib(){if(window.mqtt)return;for(const u of['https://unpkg.com
 function connectTo(url){return new Promise((res,rej)=>{const c=mqtt.connect(url,{clientId:'is_'+pidGen(),clean:true,reconnectPeriod:2000,connectTimeout:7000,keepalive:30});let done=false;const t=setTimeout(()=>{if(!done){done=true;c.end(true);rej(new Error('timeout'))}},8000);c.once('connect',()=>{if(done)return;done=true;clearTimeout(t);res(c)});c.once('error',e=>{if(done)return;done=true;clearTimeout(t);c.end(true);rej(e)})})}
 async function connect(order){await loadLib();if(testBroker){client=await connectTo(testBroker);brokerIdx=0;return}let last;for(const i of order){try{client=await connectTo(BROKERS[i]);brokerIdx=i;return}catch(e){last=e}}throw last||new Error('no broker')}
 const T=code=>({state:PREFIX+code+'/state',inbox:PREFIX+code+'/in',fx:PREFIX+code+'/fx',to:pid=>PREFIX+code+'/to/'+pid});
-function pub(topic,obj,retain){if(client)client.publish(topic,JSON.stringify(obj),{qos:1,retain:!!retain})}
+function pub(topic,obj,retain){const s=JSON.stringify(obj);if(client)try{client.publish(topic,s,{qos:1,retain:!!retain})}catch(e){}
+  if(H&&mirrors.length&&topics&&topic!==topics.inbox)mirrors.forEach(m=>{if(m.c&&m.c.connected)try{m.c.publish(topic,s,{qos:1,retain:!!retain})}catch(e){}})}
+/* Oda sahibi odayı tüm sunucularda birden açar: bir oyuncunun bağlantısı bir sunucuda reddedilirse (ör. aynı evden çok bağlantı) diğerinden girer */
+let mirrors=[],mirCode=null;
+function mirrorOk(){return H&&topics&&sess&&!testBroker}
+function openMirrors(){if(!mirrorOk())return;if(mirCode!==topics.inbox){closeMirrors();mirCode=topics.inbox}const tp=topics;
+  BROKERS.forEach((url,i)=>{if(i===brokerIdx||mirrors.some(m=>m.i===i))return;const m={i,c:null};mirrors.push(m);
+    connectTo(url).then(c=>{if(!mirrors.includes(m)||topics!==tp){try{c.end(true)}catch(e){}return}m.c=c;const sub=()=>c.subscribe([tp.inbox,tp.fx],{qos:1});sub();
+      c.on('message',(t,buf)=>{if(!mirrorOk()||topics!==tp)return;let x;try{x=JSON.parse(buf.toString())}catch(e){return}if(t===tp.inbox)H.onMsg(x);else if(t===tp.fx&&!x.rl&&x.pid!==sess.pid){onFx(x);relayFx(x,i)}});
+      c.on('connect',()=>{if(mirrorOk()){sub();H.publish()}});if(mirrorOk())H.publish()}).catch(()=>{const k=mirrors.indexOf(m);if(k>=0)mirrors.splice(k,1)})})}
+function closeMirrors(){mirrors.forEach(m=>{try{if(m.c){m.c.removeAllListeners();m.c.end(true)}}catch(e){}});mirrors=[];mirCode=null}
+function relayFx(x,src){if(!topics)return;const s=JSON.stringify(Object.assign({},x,{rl:1}));if(src!==brokerIdx&&client)try{client.publish(topics.fx,s,{qos:0})}catch(e){}
+  mirrors.forEach(m=>{if(m.i!==src&&m.c&&m.c.connected)try{m.c.publish(topics.fx,s,{qos:0})}catch(e){}})}
+setInterval(()=>{if(mirrorOk())openMirrors();else if(mirrors.length&&!H)setTimeout(()=>{if(!H)closeMirrors()},2500)},4000);
+
 
 /* ================= oyuncu tarafı ================= */
 function attachClient(code){
@@ -59,7 +74,7 @@ function attachClient(code){
   client.removeAllListeners('message');client.removeAllListeners('connect');client.removeAllListeners('reconnect');client.removeAllListeners('offline');
   client.on('message',(t,buf)=>{if(!topics||!sess)return;let m;try{m=JSON.parse(buf.toString())}catch(e){return}
     if(t===topics.state)onState(m);
-    else if(t===topics.fx)onFx(m);
+    else if(t===topics.fx){if(H){if(m&&m.rl)return;onFx(m);if(m&&m.pid!==sess.pid)relayFx(m,brokerIdx)}else onFx(m)}
     else if(t===topics.to(sess.pid)){if(m.t==='err'){clearTimeout(joinTimer);$('#e-enter').textContent=m.msg;sess=null;saveSess();show('s-enter')}else if(m.t==='kicked')kicked()}
     else if(H&&t===topics.inbox)H.onMsg(m)});
   client.on('reconnect',()=>setConn('Bağlantı yeniden kuruluyor…'));client.on('offline',()=>setConn('Bağlantı yeniden kuruluyor…'));
@@ -127,7 +142,7 @@ class Host{
   start(){loadDict();client.subscribe(this.t.inbox,{qos:1});this.publish();clearInterval(this.hb);this.hb=setInterval(()=>this.beat(),3000);wake(true)}
   stop(){clearInterval(this.hb);clearTimeout(this.timer);wake(false)}
   close(){if(this.closed)return;this.closed=true;this.R.closed=true;this.publish();const T0=this.t,ids=Object.keys(this.R.players);this.stop();
-    setTimeout(()=>{try{client.publish(T0.state,'',{qos:1,retain:true});ids.forEach(id=>client.publish(T0.to(id),'',{qos:1,retain:true}))}catch(e){}},1500);LS.set('is2_host',null);H=null;roomClosed('Odayı kapattın.')}
+    const MC=mirrors.map(m=>m.c).filter(Boolean);setTimeout(()=>{for(const c of[client,...MC])try{c.publish(T0.state,'',{qos:1,retain:true});ids.forEach(id=>c.publish(T0.to(id),'',{qos:1,retain:true}))}catch(e){}},1500);LS.set('is2_host',null);H=null;roomClosed('Odayı kapattın.')}
   save(){LS.set('is2_host',this.R)}
   finalEnd(){const R=this.R;let e=R.endsAt;for(const p of Object.values(R.players)){const x=(R.settings.extra||{})[p.pid]||0;if(x&&p.on)e=Math.max(e,R.endsAt+x*1000)}return e}
   personalEnd(pid){return this.R.endsAt+(((this.R.settings.extra||{})[pid])||0)*1000}
