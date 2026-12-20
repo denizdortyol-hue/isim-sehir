@@ -45,7 +45,7 @@ const testBroker=qp.get('broker');
 if(qCode){$('#code').value=qCode;$('#b-create').style.display='none';$('#b-join').textContent='Oyuna katıl'}
 
 /* ================= bağlantı ================= */
-let client=null,brokerIdx=0,S=null,stateAt=0,offset=0,builtRound=-1,tab=null,lastPhase=null,joinTimer=null,topics=null,helloT=null;
+let offAt=0;let client=null,brokerIdx=0,S=null,stateAt=0,offset=0,builtRound=-1,tab=null,lastPhase=null,joinTimer=null,topics=null,helloT=null;
 function addScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>window.mqtt?res():rej();s.onerror=rej;document.head.appendChild(s)})}
 async function loadLib(){if(window.mqtt)return;for(const u of['https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js','mqtt.min.js']){try{await addScript(u);return}catch(e){}}throw new Error('lib')}
 function connectTo(url){return new Promise((res,rej)=>{const c=mqtt.connect(url,{clientId:'is_'+pidGen(),clean:true,reconnectPeriod:2000,connectTimeout:7000,keepalive:30});let done=false;const t=setTimeout(()=>{if(!done){done=true;c.end(true);rej(new Error('timeout'))}},8000);c.once('connect',()=>{if(done)return;done=true;clearTimeout(t);res(c)});c.once('error',e=>{if(done)return;done=true;clearTimeout(t);c.end(true);rej(e)})})}
@@ -72,8 +72,8 @@ function attachClient(code){
   topics=T(code);
   client.subscribe([topics.state,topics.fx,topics.to(sess.pid)],{qos:1});
   client.removeAllListeners('message');client.removeAllListeners('connect');client.removeAllListeners('reconnect');client.removeAllListeners('offline');
-  client.on('message',(t,buf)=>{if(!topics||!sess)return;let m;try{m=JSON.parse(buf.toString())}catch(e){return}
-    if(t===topics.state)onState(m);
+  client.on('message',(t,buf,pk)=>{if(!topics||!sess)return;let m;try{m=JSON.parse(buf.toString())}catch(e){return}
+    if(t===topics.state){if(H&&H.pid===sess.pid&&m&&m.hostPid===H.pid)return;onState(m,pk&&pk.retain)}
     else if(t===topics.fx){if(H){if(m&&m.rl)return;onFx(m);if(m&&m.pid!==sess.pid)relayFx(m,brokerIdx)}else onFx(m)}
     else if(t===topics.to(sess.pid)){if(m.t==='err'){clearTimeout(joinTimer);$('#e-enter').textContent=m.msg;sess=null;saveSess();show('s-enter')}else if(m.t==='kicked')kicked()}
     else if(H&&t===topics.inbox)H.onMsg(m)});
@@ -85,10 +85,10 @@ function attachClient(code){
 function sayHello(){if(sess&&topics&&!(H&&H.pid===sess.pid))pub(topics.inbox,{t:'hello',pid:sess.pid,nick:sess.nick})}
 let connMsg=null;function setConn(msg){connMsg=msg;updConn()}
 function updConn(){const b=$('#conn');let m=connMsg;if(!m&&S&&!isHost()&&stateAt&&Date.now()-stateAt>15000&&S.phase!=='final'&&S.phase!=='lobby')m='Oda sahibine ulaşılamıyor, bekleniyor…';b.style.display=m?'block':'none';if(m)b.textContent=m}
-function onState(m){
-  if(!m||!m.code)return;if(m.closed){if(sess&&m.code===sess.code&&!(H&&H.pid===sess.pid))roomClosed('Oda sahibi odayı kapattı. Yeni bir oyun için yeni oda kurulabilir.');return}
+function onState(m,ret){
+  if(!m||!m.code)return;if(S&&!m.closed&&m.code===S.code&&m.hostPid===S.hostPid&&m.now&&S.now&&m.now<S.now)return;if(m.closed){if(sess&&m.code===sess.code&&!(H&&H.pid===sess.pid))roomClosed('Oda sahibi odayı kapattı. Yeni bir oyun için yeni oda kurulabilir.');return}
   if(H&&m.hostPid!==H.pid&&m.hb>H.startedAt){H.stop();H=null}
-  S=m;stateAt=Date.now();offset=m.now?m.now-Date.now():0;
+  if(H&&H.pid===sess.pid)offset=0;else if(m.now){const c=m.now-Date.now(),nh=!S||S.hostPid!==m.hostPid||!stateAt;if(nh&&!ret)offset=c;else if(nh)offset=c;else if(!ret&&c>offset)offset=c;else if(!ret&&Date.now()-offAt>20000){offset=c}if(!ret&&c>=offset)offAt=Date.now()}S=m;stateAt=Date.now();
   if(!S.players.some(p=>p.pid===sess.pid)){if(H)return;if(lastPhase)return kicked();return}
   clearTimeout(joinTimer);
   if(S.phase==='final')saveGame(S);
@@ -278,7 +278,7 @@ const myEnd=()=>S.endsAt+(((S.settings.extra||{})[sess.pid])||0)*1000;
 function answers(){const a={};document.querySelectorAll('#p-form input').forEach(i=>a[i.dataset.c]=i.value.trim());return a}
 function sendAnswers(force){if(!S||!sess||builtRound!==S.round||!(S.phase==='play'||S.phase==='checking'))return;const a=answers(),j=JSON.stringify(a);if(!force&&j===lastSent)return;lastSent=j;send('ans',{round:S.round,a})}
 function buildPlay(){builtRound=S.round;lastSent='';revealed=false;
-  $('#p-form').innerHTML=S.settings.cats.map((c,i)=>`<div class="q" data-c="${esc(c)}"><label for="q-${esc(c)}">${esc(catName(c))}</label><input id="q-${esc(c)}" data-c="${esc(c)}" maxlength="40" autocapitalize="words" autocomplete="off" enterkeyhint="${i<S.settings.cats.length-1?'next':'done'}" disabled></div>`).join('');
+  $('#p-form').innerHTML=S.settings.cats.map((c,i)=>`<div class="q" data-c="${esc(c)}"><label for="q-${esc(c)}">${esc(catName(c))}</label><input type="search" name="x${Math.random().toString(36).slice(2,7)}" id="q-${esc(c)}" data-c="${esc(c)}" maxlength="40" autocorrect="off" spellcheck="false" data-form-type="other" autocapitalize="words" autocomplete="off" enterkeyhint="${i<S.settings.cats.length-1?'next':'done'}" disabled></div>`).join('');
   const L=$('#p-letter');L.textContent='?';L.className='letter spin';$('#p-wait').style.display='none'}
 $('#p-form').addEventListener('input',e=>{const i=e.target;if(!i.dataset.c)return;markQ(i);clearTimeout(sendT);sendT=setTimeout(()=>sendAnswers(false),350);updStop()});
 $('#p-form').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const ins=[...document.querySelectorAll('#p-form input')],i=ins.indexOf(e.target);if(i>=0&&i<ins.length-1)ins[i+1].focus();else e.target.blur()}});

@@ -180,7 +180,8 @@ h3.h{font-size:24px;margin-bottom:10px}
 .q{display:flex;align-items:flex-end;gap:10px;background:transparent;border:0;border-bottom:1.5px solid #a9c4d8;border-radius:0;padding:0 4px 7px;min-height:54px}
 .q:focus-within{background:rgba(216,177,90,.14)}
 .q label{flex:none;width:6.6em;font:700 16px/1.2 Outfit,sans-serif;color:#6f665a;overflow:hidden;text-overflow:ellipsis;padding-bottom:3px}
-.q input{flex:1;min-width:0;height:36px;border:0;background:transparent;font:800 21px/1.2 Outfit,Nunito,system-ui,sans-serif;letter-spacing:.2px;color:#1d3b74;outline:none;padding:0}
+.q input::-webkit-search-cancel-button,.q input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.q input{-webkit-appearance:none;appearance:none;border-radius:0;flex:1;min-width:0;height:36px;border:0;background:transparent;font:800 21px/1.2 Outfit,Nunito,system-ui,sans-serif;letter-spacing:.2px;color:#1d3b74;outline:none;padding:0}
 .q.ok input{color:#1f5f45}.q.bad input{color:#b5434f;text-decoration:underline wavy rgba(181,67,79,.6)}
 .stopbar{background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;font-weight:800;margin-bottom:12px;display:none}
 .stopbar.on{display:block;animation:shake .4s}
@@ -360,6 +361,6 @@ h3.h{font-size:24px;margin-bottom:10px}
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"></script>
 <script src="../ortak/ikon.js?v=1"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
