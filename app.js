@@ -129,7 +129,7 @@ class Host{
   save(){LS.set('is2_host',this.R)}
   finalEnd(){const R=this.R;let e=R.endsAt;for(const p of Object.values(R.players)){const x=(R.settings.extra||{})[p.pid]||0;if(x&&p.on)e=Math.max(e,R.endsAt+x*1000)}return e}
   personalEnd(pid){return this.R.endsAt+(((this.R.settings.extra||{})[pid])||0)*1000}
-  beat(){const R=this.R,now=Date.now();let ch=false;for(const p of Object.values(R.players)){const on=p.pid===this.pid||now-p.last<25000;if(on!==p.on){p.on=on;ch=true}}
+  beat(){if(H!==this){clearInterval(this.hb);return}const R=this.R,now=Date.now();let ch=false;for(const p of Object.values(R.players)){const on=p.pid===this.pid||now-p.last<25000;if(on!==p.on){p.on=on;ch=true}}
     if(R.hostPid!==this.pid)return;
     if(R.phase==='play'&&now>this.finalEnd()+300)return this.endRound();
     if(R.phase==='checking'&&now-(this.checkAt||0)>7000)return this.judge();
@@ -137,7 +137,7 @@ class Host{
   totals(){const R=this.R,t={};for(const pid in R.players)t[pid]=R.carry[pid]||0;for(const h of R.hist)for(const pid in h.rows)for(const c in h.rows[pid])t[pid]=(t[pid]||0)+(h.rows[pid][c].pts||0);return t}
   funny(){const out=[];for(const h of this.R.hist)for(const pid in h.rows)for(const c of h.cats){const r=h.rows[pid][c];if(r.a&&!r.ok&&!r.letterFail)out.push({n:h.nicks[pid]||'?',c:catName(c,{settings:this.R.settings}),a:r.a,l:h.letter})}
     for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out.slice(0,6)}
-  publish(){const R=this.R,t=this.totals(),now=Date.now();this.lastPub=now;
+  publish(){if(H!==this){clearInterval(this.hb);return}const R=this.R,t=this.totals(),now=Date.now();this.lastPub=now;
     const players=Object.values(R.players).map(p=>({pid:p.pid,nick:p.nick,score:t[p.pid]||0,on:p.on,host:p.pid===R.hostPid,filled:R.phase==='play'?Object.values(R.answers[p.pid]||{}).filter(Boolean).length:undefined})).sort((a,b)=>b.score-a.score||a.nick.localeCompare(b.nick,'tr'));
     const h=R.hist[R.hist.length-1];
     const st={code:R.code,hostPid:R.hostPid,gameId:R.gameId,phase:R.phase,round:R.round,letter:R.letter,used:R.used,endsAt:R.endsAt,finalEnd:R.phase==='play'?this.finalEnd():0,now,hb:now,stopBy:R.stopBy,special:R.special,settings:R.settings,players,note:R.note,
