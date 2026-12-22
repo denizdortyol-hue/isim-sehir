@@ -71,23 +71,31 @@ setInterval(()=>{if(mirrorOk())openMirrors();else if(mirrors.length&&!H)setTimeo
 function attachClient(code){
   topics=T(code);
   client.subscribe([topics.state,topics.fx,topics.to(sess.pid)],{qos:1});
-  client.removeAllListeners('message');client.removeAllListeners('connect');client.removeAllListeners('reconnect');client.removeAllListeners('offline');
-  client.on('message',(t,buf,pk)=>{if(!topics||!sess)return;let m;try{m=JSON.parse(buf.toString())}catch(e){return}
+  /* yalnız kendi dinleyicilerimizi kaldır: kütüphanenin iç dinleyicileri silinirse yeniden bağlanınca abonelikler geri gelmiyor ve oyun donuyor */
+  (client.__own||[]).forEach(([e,f])=>client.removeListener(e,f));client.__own=[];const on=(e,f)=>{client.__own.push([e,f]);client.on(e,f)};
+  on('message',(t,buf,pk)=>{if(!topics||!sess)return;let m;try{m=JSON.parse(buf.toString())}catch(e){return}
     if(t===topics.state){if(H&&H.pid===sess.pid&&m&&m.hostPid===H.pid)return;onState(m,pk&&pk.retain)}
     else if(t===topics.fx){if(H){if(m&&m.rl)return;onFx(m);if(m&&m.pid!==sess.pid)relayFx(m,brokerIdx)}else onFx(m)}
     else if(t===topics.to(sess.pid)){if(m.t==='err'){clearTimeout(joinTimer);$('#e-enter').textContent=m.msg;sess=null;saveSess();show('s-enter')}else if(m.t==='kicked')kicked()}
     else if(H&&t===topics.inbox)H.onMsg(m)});
-  client.on('reconnect',()=>setConn('Bağlantı yeniden kuruluyor…'));client.on('offline',()=>setConn('Bağlantı yeniden kuruluyor…'));
-  client.on('connect',()=>{setConn(null);if(H){client.subscribe(topics.inbox,{qos:1});H.publish()}sayHello();sendAnswers(true)});
+  on('reconnect',()=>setConn('Bağlantı yeniden kuruluyor…'));on('offline',()=>{setConn('Bağlantı yeniden kuruluyor…');if(!discSince)discSince=Date.now()});on('close',()=>{if(!discSince)discSince=Date.now()});
+  
+  on('connect',()=>{discSince=0;setConn(null);if(H){client.subscribe(topics.inbox,{qos:1});H.publish()}sayHello();sendAnswers(true)});
   clearInterval(helloT);helloT=setInterval(()=>{sayHello();if(S&&S.phase==='play')sendAnswers(true)},6000);sayHello();
   $('#fxbar').classList.add('on');
 }
+/* telefon uykusundan sonra kütüphane kendiliğinden bağlanamazsa bağlantıyı sıfırdan kur */
+let discSince=0,rebuilding=false;
+async function rebuild(){if(rebuilding||!sess||!topics)return;rebuilding=true;setConn('Bağlantı yeniden kuruluyor…');const code=sess.code;
+  try{try{client.removeAllListeners();client.end(true)}catch(e){}closeMirrors();await connect([brokerIdx,...BROKERS.map((_,i)=>i).filter(i=>i!==brokerIdx)]);if(sess&&sess.code===code){discSince=0;attachClient(code);setConn(null);if(H){client.subscribe(topics.inbox,{qos:1});H.publish()}if(S&&S.phase==='play')sendAnswers(true)}}
+  catch(e){discSince=Date.now()}rebuilding=false}
+setInterval(()=>{if(sess&&topics&&client&&!client.connected&&discSince&&Date.now()-discSince>6000)rebuild()},3000);
 function sayHello(){if(sess&&topics&&!(H&&H.pid===sess.pid))pub(topics.inbox,{t:'hello',pid:sess.pid,nick:sess.nick})}
 let connMsg=null;function setConn(msg){connMsg=msg;updConn()}
 function updConn(){const b=$('#conn');let m=connMsg;if(!m&&S&&!isHost()&&stateAt&&Date.now()-stateAt>15000&&S.phase!=='final'&&S.phase!=='lobby')m='Oda sahibine ulaşılamıyor, bekleniyor…';b.style.display=m?'block':'none';if(m)b.textContent=m}
 function onState(m,ret){
   if(!m||!m.code)return;if(S&&!m.closed&&m.code===S.code&&m.hostPid===S.hostPid&&m.now&&S.now&&m.now<S.now)return;if(m.closed){if(sess&&m.code===sess.code&&!(H&&H.pid===sess.pid))roomClosed('Oda sahibi odayı kapattı. Yeni bir oyun için yeni oda kurulabilir.');return}
-  if(H&&m.hostPid!==H.pid&&m.hb>H.startedAt){H.stop();H=null}
+  const me_=m.ep||0;if(H&&H.pid===sess?.pid&&m.hostPid!==H.pid){const he=H.R.ep||0;if(me_>he||(me_===he&&m.hostPid>H.pid)){H.stop();H=null;closeMirrors();sess.host=false;saveSess();LS.set('is2_host',null);S=null;toast('Sen yokken odayı başka biri yönetmeye başladı. Oyuncu olarak devam ediyorsun.')}else return}else if(S&&m.code===S.code&&me_<(S.ep||0))return;
   if(H&&H.pid===sess.pid)offset=0;else if(m.now){const c=m.now-Date.now(),nh=!S||S.hostPid!==m.hostPid||!stateAt;if(nh&&!ret)offset=c;else if(nh)offset=c;else if(!ret&&c>offset)offset=c;else if(!ret&&Date.now()-offAt>20000){offset=c}if(!ret&&c>=offset)offAt=Date.now()}S=m;stateAt=Date.now();
   if(!S.players.some(p=>p.pid===sess.pid)){if(H)return;if(lastPhase)return kicked();return}
   clearTimeout(joinTimer);
@@ -135,7 +143,7 @@ class Host{
     this.R.players[pid]={pid,nick,last:Date.now(),on:true};
     if(from)this.adopt(from);
   }
-  adopt(st){const R=this.R;R.settings=Object.assign(R.settings,st.settings||{});R.round=st.round||0;R.used=st.used||[];R.letter=st.letter;R.gameId=st.gameId||null;R.phase=(st.phase==='play'||st.phase==='checking')?'results':st.phase;
+  adopt(st){const R=this.R;R.ep=(st.ep||0)+1;R.settings=Object.assign(R.settings,st.settings||{});R.round=st.round||0;R.used=st.used||[];R.letter=st.letter;R.gameId=st.gameId||null;R.phase=(st.phase==='play'||st.phase==='checking')?'results':st.phase;
     for(const p of st.players||[]){R.players[p.pid]=R.players[p.pid]||{pid:p.pid,nick:p.nick,last:Date.now(),on:p.on};R.carry[p.pid]=p.score||0}
     if(st.result){R.hist=[st.result];for(const pid in st.result.rows)for(const c in st.result.rows[pid])R.carry[pid]=(R.carry[pid]||0)-(st.result.rows[pid][c].pts||0)}
     if(R.phase==='results'&&!R.hist.length)R.phase='lobby'}
@@ -158,7 +166,7 @@ class Host{
   publish(){if(H!==this){clearInterval(this.hb);return}const R=this.R,t=this.totals(),now=Date.now();this.lastPub=now;
     const players=Object.values(R.players).map(p=>({pid:p.pid,nick:p.nick,score:t[p.pid]||0,on:p.on,host:p.pid===R.hostPid,filled:R.phase==='play'?Object.values(R.answers[p.pid]||{}).filter(Boolean).length:undefined})).sort((a,b)=>b.score-a.score||a.nick.localeCompare(b.nick,'tr'));
     const h=R.hist[R.hist.length-1];
-    const st={closed:!!R.closed,closeAt:R.closeAt||0,code:R.code,hostPid:R.hostPid,gameId:R.gameId,phase:R.phase,round:R.round,letter:R.letter,used:R.used,endsAt:R.endsAt,finalEnd:R.phase==='play'?this.finalEnd():0,now,hb:now,stopBy:R.stopBy,special:R.special,settings:R.settings,players,note:R.note,
+    const st={ep:R.ep||0,closed:!!R.closed,closeAt:R.closeAt||0,code:R.code,hostPid:R.hostPid,gameId:R.gameId,phase:R.phase,round:R.round,letter:R.letter,used:R.used,endsAt:R.endsAt,finalEnd:R.phase==='play'?this.finalEnd():0,now,hb:now,stopBy:R.stopBy,special:R.special,settings:R.settings,players,note:R.note,
       result:(R.phase==='results'||R.phase==='final')&&h?h:null};
     if(R.phase==='final'){st.hist=R.hist.map(x=>({letter:x.letter}));st.funny=R.finalFunny||(R.finalFunny=this.funny())}
     pub(this.t.state,st,true);this.save();onState(st)}
