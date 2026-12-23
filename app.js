@@ -127,10 +127,13 @@ $('#b-create').addEventListener('click',()=>enter(true));
 
 /* ================= ODA SAHİBİ (oyun motoru) ================= */
 let H=null,DICT=null,LEARN=LS.get('is2_learn',{})||{};
-async function loadDict(){if(DICT)return DICT;try{const r=await fetch('dict.json?v=4',{cache:'force-cache'});const j=await r.json();DICT={};for(const c in j){const m=new Map();for(const w of j[c].split('|')){const k=key(w);if(k&&!m.has(k))m.set(k,w)}DICT[c]=m}}catch(e){DICT={}}return DICT}
+async function loadDict(){if(DICT)return DICT;try{const r=await fetch('dict.json?v=5',{cache:'force-cache'});const j=await r.json();DICT={};for(const c in j){const m=new Map();for(const w of j[c].split('|')){const k=key(w);if(!k)continue;const o=m.get(k);if(o===undefined)m.set(k,w);else if(![].concat(o).includes(w))m.set(k,[].concat(o,w))}DICT[c]=m}}catch(e){DICT={}}return DICT}
 function lev1(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1}
-function lookup(cat,ans){const k=key(ans);if(!k)return null;const L=LEARN[cat]||{};if(L[k])return{canon:L[k],src:'learn'};const m=DICT&&DICT[cat];if(!m)return null;if(m.has(k))return{canon:m.get(k),src:'dict'};if(k.length>=5){for(const[kk,w]of m){if(kk[0]===k[0]&&lev1(kk,k))return{canon:w,src:'fuzzy'}}}return null}
-function firstOk(ans,letter){const f=clean(ans,60).charAt(0).toLocaleUpperCase('tr-TR');if(!f)return'empty';if(f===letter)return'ok';if(fold(f)===fold(letter))return'maybe';return'no'}
+function lookup(cat,ans,letter){const k=key(ans);if(!k)return null;const pick=v=>{const A=[].concat(v);return A.find(x=>firstL(x)===letter)||A[0]};const L=LEARN[cat]||{};if(L[k]&&firstL(L[k])===letter)return{canon:L[k],src:'learn'};const m=DICT&&DICT[cat];if(!m)return null;if(m.has(k))return{canon:pick(m.get(k)),src:'dict'};if(k.length>=5){for(const[kk,w]of m){if(kk[0]===k[0]&&lev1(kk,k)){const c=pick(w);if(firstL(c)===letter)return{canon:c,src:'fuzzy'}}}}return null}
+const HAT={'Â':'A','Î':'İ','Û':'U'};
+const firstL=s=>{const c=clean(s,60).charAt(0).toLocaleUpperCase('tr-TR');return HAT[c]||c};
+/* ilk harf birebir aynı olmalı: S ile Ş, C ile Ç, G ile Ğ, O ile Ö, U ile Ü, I ile İ farklı harflerdir */
+function firstOk(ans,letter){const f=firstL(ans);if(!f)return'empty';return f===letter?'ok':'no'}
 function decide(r,owner){if(r.letterFail||!r.a)return false;if(r.forced!==undefined)return r.forced;let y=0,n=0;for(const p in(r.votes||{})){if(p===owner)continue;if(r.votes[p]>0)y++;else if(r.votes[p]<0)n++}if(y>n)return true;if(n>y)return false;return r.base}
 function scoreH(h){const pids=Object.keys(h.rows),mult=h.special==='double'?2:1;
   for(const c of h.cats){for(const p of pids){const r=h.rows[p][c];r.ok=decide(r,p)}
@@ -228,8 +231,8 @@ class Host{
         if(!ans){rows[pid][c]={a:'',base:false,why:'',pts:0};continue}
         const f=firstOk(ans,letter);if(f==='no'){rows[pid][c]={a:ans,base:false,letterFail:true,why:`"${letter}" harfiyle başlamıyor`,pts:0};continue}
         if(!CATS[c]){rows[pid][c]={a:ans,base:true,src:'custom',canon:key(ans),why:'Ailenin oyuna kalmış',pts:0,pending:true};continue}
-        const v=lookup(c,ans);
-        if(v&&(f==='ok'||String(v.canon).charAt(0).toLocaleUpperCase('tr-TR')===letter))rows[pid][c]={a:ans,base:true,src:v.src,why:v.src==='fuzzy'?`"${v.canon}" olarak kabul edildi`:v.src==='learn'?'Daha önce onaylandı':'Sözlükte var',canon:key(v.canon),pts:0};
+        const v=lookup(c,ans,letter);
+        if(v&&firstL(v.canon)===letter)rows[pid][c]={a:ans,base:true,src:v.src,why:v.src==='fuzzy'?`"${v.canon}" olarak kabul edildi`:v.src==='learn'?'Daha önce onaylandı':'Sözlükte var',canon:key(v.canon),pts:0};
         else if(v)rows[pid][c]={a:ans,base:false,letterFail:true,why:`"${letter}" harfiyle başlamıyor`,pts:0};
         else rows[pid][c]={a:ans,base:false,src:'none',why:'Sözlükte yok; aile oylayabilir',canon:key(ans),pts:0,pending:true};
       }}
@@ -290,7 +293,7 @@ function buildPlay(){builtRound=S.round;lastSent='';revealed=false;
   const L=$('#p-letter');L.textContent='?';L.className='letter spin';$('#p-wait').style.display='none'}
 $('#p-form').addEventListener('input',e=>{const i=e.target;if(!i.dataset.c)return;markQ(i);clearTimeout(sendT);sendT=setTimeout(()=>sendAnswers(false),350);updStop()});
 $('#p-form').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const ins=[...document.querySelectorAll('#p-form input')],i=ins.indexOf(e.target);if(i>=0&&i<ins.length-1)ins[i+1].focus();else e.target.blur()}});
-function markQ(i){const v=i.value.trim(),q=i.parentElement;if(!v){q.className='q';return}const f=v.charAt(0).toLocaleUpperCase('tr-TR');q.className='q '+(f===S.letter||fold(f)===fold(S.letter)?'ok':'bad')}
+function markQ(i){const v=i.value.trim(),q=i.parentElement;if(!v){q.className='q';return}const f=v.charAt(0).toLocaleUpperCase('tr-TR');q.className='q '+((HAT[f]||f)===S.letter?'ok':'bad')}
 function updStop(){const a=answers(),full=S.settings.cats.every(c=>a[c]),b=$('#b-stop');b.style.display=S.settings.stop?'':'none';b.disabled=!full||!!S.stopBy;b.textContent=S.stopBy?'Süre azaldı!':full?'Bitti!':'Bitti! (önce hepsini doldur)'}
 $('#b-stop').addEventListener('click',()=>{sendAnswers(true);setTimeout(()=>send('stop'),150)});
 const SPECIAL={double:'⭐ ÇİFT PUAN TURU! Her cevap iki kat ⭐',fast:'⚡ HIZLI TUR! Sadece 30 saniye ⚡'};
