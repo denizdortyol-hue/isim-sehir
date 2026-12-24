@@ -1,5 +1,6 @@
 {
-/* İsim Şehir · Canlı — sunucusuz, ücretsiz sürüm.
+/* İsim Şehir · Canlı. Oyun kuralları ../isim/motor.js dosyasında.
+   Asıl yol: oyun Aile Oyun Salonu sunucusunda çalışır (ortak/baglan.js). Sunucuya ulaşılamazsa yedek yol:
    Oda sahibinin tarayıcısı oyunu yönetir; herkes ücretsiz, herkese açık bir MQTT sunucusu üzerinden haberleşir.
    Cevapları oda sahibinin tarayıcısında Türkçe sözlük ve oyuncuların oyları belirler. */
 const $=s=>document.querySelector(s);
@@ -7,21 +8,13 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const COLORS=['#e8452c','#1fae6a','#2f6fe0','#9b3fd6','#f08c00','#0aa3b5','#d6336c','#5c7cfa','#2b8a3e','#e67700'];
 const col=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
 const av=n=>`<span class="av" style="background:${col(n)}">${esc(String(n).charAt(0).toLocaleUpperCase('tr-TR'))}</span>`;
-const CATS={isim:'İsim',sehir:'Şehir',hayvan:'Hayvan',bitki:'Bitki',esya:'Eşya',ulke:'Ülke',meslek:'Meslek',yemek:'Yemek',renk:'Renk',spor:'Spor dalı',marka:'Marka',meyve:'Meyve',oyuncak:'Oyuncak',cizgi:'Çizgi film karakteri'};
+const{Host,CATS,PRESETS,HAT,tr,fold,clean,norm,key}=MOTOR.isim(()=>fetch('../isim/dict.json?v=5',{cache:'force-cache'}).then(r=>r.json()));
 const ALL=Object.keys(CATS);
-const LETTERS='ABCÇDEFGHİKLMNOÖPRSŞTUÜVYZ'.split('');
-const HARD=['Ç','Ö','Ü','V','Y'];
-const PRESETS={klasik:{cats:['isim','sehir','hayvan','bitki','esya','ulke'],time:90,easy:false,surprise:false},cocuk:{cats:['isim','hayvan','meyve','renk','oyuncak','cizgi'],time:120,easy:true,surprise:true},hizli:{cats:['isim','sehir','hayvan','esya'],time:45,easy:false,surprise:true}};
 let BROKERS=['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081'];
 {const q=new URLSearchParams(location.search).get('brokers');if(q&&/^ws:\/\/localhost/.test(q))BROKERS=q.split(',')}
 const PREFIX='isimsehir-canli/v1/';
 const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'ABCDEFGHJKLMNPRSTUVYZ23456789'[b%29]).join('');
 const pidGen=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,14);
-const tr=s=>String(s||'').toLocaleLowerCase('tr-TR');
-const fold=s=>tr(s).replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/â/g,'a').replace(/î/g,'i').replace(/û/g,'u');
-const clean=(s,n)=>String(s||'').replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,n);
-const norm=s=>tr(clean(s,60)).replace(/[^\p{L}\p{N} ]/gu,'').replace(/\s+/g,' ').trim();
-const key=s=>fold(norm(s)).replace(/ /g,'');
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function catName(id,st){if(CATS[id])return CATS[id];const c=((st||S||{}).settings||{}).custom||[];const f=c.find(x=>x.id===id);return f?f.name:'Kategori'}
 
@@ -76,7 +69,7 @@ function attachClient(code){
   on('message',(t,buf,pk)=>{if(!topics||!sess)return;let m;try{m=JSON.parse(buf.toString())}catch(e){return}
     if(t===topics.state){if(H&&H.pid===sess.pid&&m&&m.hostPid===H.pid)return;onState(m,pk&&pk.retain)}
     else if(t===topics.fx){if(H){if(m&&m.rl)return;onFx(m);if(m&&m.pid!==sess.pid)relayFx(m,brokerIdx)}else onFx(m)}
-    else if(t===topics.to(sess.pid)){if(m.t==='err'){clearTimeout(joinTimer);$('#e-enter').textContent=m.msg;sess=null;saveSess();show('s-enter')}else if(m.t==='kicked')kicked()}
+    else if(t===topics.to(sess.pid)){if(m.t==='err'){wsBit();clearTimeout(joinTimer);$('#e-enter').textContent=m.msg;sess=null;saveSess();show('s-enter')}else if(m.t==='kicked')kicked();else if(m.t==='note'&&m.d&&m.d.toast)toast(m.d.toast);else if(m.t==='learn'&&CATS[m.c]){const L=LEARN[m.c]=LEARN[m.c]||{};if(m.a)L[m.k]=m.a;else delete L[m.k];LS.set('is2_learn',LEARN)}}
     else if(H&&t===topics.inbox)H.onMsg(m)});
   on('reconnect',()=>setConn('Bağlantı yeniden kuruluyor…'));on('offline',()=>{setConn('Bağlantı yeniden kuruluyor…');if(!discSince)discSince=Date.now()});on('close',()=>{if(!discSince)discSince=Date.now()});
   
@@ -86,15 +79,17 @@ function attachClient(code){
 }
 /* telefon uykusundan sonra kütüphane kendiliğinden bağlanamazsa bağlantıyı sıfırdan kur */
 let discSince=0,rebuilding=false;
-async function rebuild(){if(rebuilding||!sess||!topics)return;rebuilding=true;setConn('Bağlantı yeniden kuruluyor…');const code=sess.code;
+/* sunucu bağlantısını bitir (odadan çıkınca) */
+function wsBit(){if(client&&client.ws){const c=client;client=null;c.end()}}
+async function rebuild(){if(client&&client.ws){client.tazele();return}if(rebuilding||!sess||!topics)return;rebuilding=true;setConn('Bağlantı yeniden kuruluyor…');const code=sess.code;
   try{try{client.removeAllListeners();client.end(true)}catch(e){}closeMirrors();await connect([brokerIdx,...BROKERS.map((_,i)=>i).filter(i=>i!==brokerIdx)]);if(sess&&sess.code===code){discSince=0;attachClient(code);setConn(null);if(H){client.subscribe(topics.inbox,{qos:1});H.publish()}if(S&&S.phase==='play')sendAnswers(true)}}
   catch(e){discSince=Date.now()}rebuilding=false}
 setInterval(()=>{if(sess&&topics&&client&&!client.connected&&discSince&&Date.now()-discSince>6000)rebuild()},3000);
 function sayHello(){if(sess&&topics&&!(H&&H.pid===sess.pid))pub(topics.inbox,{t:'hello',pid:sess.pid,nick:sess.nick})}
 let connMsg=null;function setConn(msg){connMsg=msg;updConn()}
-function updConn(){const b=$('#conn');let m=connMsg;if(!m&&S&&!isHost()&&stateAt&&Date.now()-stateAt>15000&&S.phase!=='final'&&S.phase!=='lobby')m='Oda sahibine ulaşılamıyor, bekleniyor…';b.style.display=m?'block':'none';if(m)b.textContent=m}
+function updConn(){const b=$('#conn');let m=connMsg;if(!m&&S&&!H&&stateAt&&Date.now()-stateAt>15000&&S.phase!=='final'&&S.phase!=='lobby')m=sess&&sess.ws?'Sunucuya ulaşılamıyor, yeniden bağlanılıyor…':'Oda sahibine ulaşılamıyor, bekleniyor…';b.style.display=m?'block':'none';if(m)b.textContent=m}
 function onState(m,ret){
-  if(!m||!m.code)return;if(S&&!m.closed&&m.code===S.code&&m.hostPid===S.hostPid&&m.now&&S.now&&m.now<S.now)return;if(m.closed){if(sess&&m.code===sess.code&&!(H&&H.pid===sess.pid))roomClosed('Oda sahibi odayı kapattı. Yeni bir oyun için yeni oda kurulabilir.');return}
+  if(!m||!m.code)return;if(S&&!m.closed&&m.code===S.code&&m.hostPid===S.hostPid&&m.now&&S.now&&m.now<S.now)return;if(m.closed){if(sess&&m.code===sess.code&&!(H&&H.pid===sess.pid))roomClosed(sess.ws&&isHost()?'Odayı kapattın.':'Oda sahibi odayı kapattı. Yeni bir oyun için yeni oda kurulabilir.');return}
   const me_=m.ep||0;if(H&&H.pid===sess?.pid&&m.hostPid!==H.pid){const he=H.R.ep||0;if(me_>he||(me_===he&&m.hostPid>H.pid)){H.stop();H=null;closeMirrors();sess.host=false;saveSess();LS.set('is2_host',null);S=null;toast('Sen yokken odayı başka biri yönetmeye başladı. Oyuncu olarak devam ediyorsun.')}else return}else if(S&&m.code===S.code&&me_<(S.ep||0))return;
   if(H&&H.pid===sess.pid)offset=0;else if(m.now){const c=m.now-Date.now(),nh=!S||S.hostPid!==m.hostPid||!stateAt;if(nh&&!ret)offset=c;else if(nh)offset=c;else if(!ret&&c>offset)offset=c;else if(!ret&&Date.now()-offAt>20000){offset=c}if(!ret&&c>=offset)offAt=Date.now()}S=m;stateAt=Date.now();
   if(!S.players.some(p=>p.pid===sess.pid)){if(H)return;if(lastPhase)return kicked();return}
@@ -102,7 +97,7 @@ function onState(m,ret){
   if(S.phase==='final')saveGame(S);
   render();
 }
-function kicked(){sess=null;saveSess();S=null;lastPhase=null;show('s-enter');$('#e-enter').textContent='Odadan çıkarıldın.';$('#fxbar').classList.remove('on')}
+function kicked(){wsBit();sess=null;saveSess();S=null;lastPhase=null;show('s-enter');$('#e-enter').textContent='Odadan çıkarıldın.';$('#fxbar').classList.remove('on')}
 function send(t,extra){if(!sess)return;const m=Object.assign({t,pid:sess.pid},extra||{});if(H&&H.pid===sess.pid)H.onMsg(m);else if(topics)pub(topics.inbox,m)}
 
 /* ================= giriş ================= */
@@ -113,11 +108,17 @@ async function enter(create){
   if(!create&&!code){e.textContent='Oda kodunu yaz ya da yeni oda kur.';$('#code').focus();return}
   LS.set('is_nick',nick);
   $('#b-join').disabled=$('#b-create').disabled=true;e.textContent='Bağlanılıyor…';e.style.color='var(--mut)';
+  /* önce oyun sunucusu; ulaşılamazsa ya da oda eski yöntemle kurulduysa yedek yol */
+  if(window.Baglan&&Baglan.acik&&!testBroker){let kod=create?rid(5):code,r=null;
+    for(let k=0;k<3;k++){const pid=!create&&sess&&sess.code===kod?sess.pid:pidGen();r=await Baglan.gir({oyun:'isim',code:kod,pid,nick,create,T});
+      if(r.client){wsBit();client=r.client;S=null;H=null;stateAt=0;builtRound=-1;sess={code:kod,pid,nick,ws:1};saveSess();e.style.color='';e.textContent='';$('#b-join').disabled=$('#b-create').disabled=false;attachClient(kod);history.replaceState(null,'','?oda='+kod+(qp.get('sunucu')?'&sunucu='+qp.get('sunucu'):''));return}
+      if(create&&r.kod==='dolu'){kod=rid(5);continue}break}
+    if(r.msg&&r.kod!=='yok'){e.style.color='';e.textContent=r.msg;$('#b-join').disabled=$('#b-create').disabled=false;return}}
   try{if(!client)await connect(create?[0,1,2,3]:[qB,...[0,1,2,3].filter(i=>i!==qB)])}
   catch(err){e.style.color='';e.textContent='Oyun sunucusuna bağlanılamadı. İnternet bağlantını kontrol edip tekrar dene.'+(qp.get('debug')?' ['+String(err&&err.message||err)+']':'');$('#b-join').disabled=$('#b-create').disabled=false;return}
   e.style.color='';e.textContent='';$('#b-join').disabled=$('#b-create').disabled=false;
   const tb=testBroker?'&broker='+encodeURIComponent(testBroker):'';
-  if(create){const c=rid(5);sess={code:c,pid:pidGen(),nick,host:true,b:brokerIdx};saveSess();H=new Host(c,sess.pid,nick);attachClient(c);H.start();history.replaceState(null,'','?oda='+c+'&b='+brokerIdx+tb)}
+  if(create){const c=rid(5);sess={code:c,pid:pidGen(),nick,host:true,b:brokerIdx};saveSess();H=new Host(c,sess.pid,nick,null,NET);attachClient(c);hostStart();history.replaceState(null,'','?oda='+c+'&b='+brokerIdx+tb)}
   else{const keep=sess&&sess.code===code?sess.pid:pidGen();sess={code,pid:keep,nick,b:brokerIdx};saveSess();attachClient(code);e.style.color='var(--mut)';e.textContent='Odaya katılınıyor…';
     joinTimer=setTimeout(()=>{e.style.color='';e.textContent=S?'Oda sahibine ulaşılamadı. Oda sahibinin sayfası açık mı?':'Bu kodla açık bir oda bulunamadı. Kodu ve linki kontrol et.'},9000);
     history.replaceState(null,'','?oda='+code+'&b='+brokerIdx+tb)}
@@ -126,130 +127,25 @@ $('#f-enter').addEventListener('submit',ev=>{ev.preventDefault();enter(false)});
 $('#b-create').addEventListener('click',()=>enter(true));
 
 /* ================= ODA SAHİBİ (oyun motoru) ================= */
-let H=null,DICT=null,LEARN=LS.get('is2_learn',{})||{};
-async function loadDict(){if(DICT)return DICT;try{const r=await fetch('dict.json?v=5',{cache:'force-cache'});const j=await r.json();DICT={};for(const c in j){const m=new Map();for(const w of j[c].split('|')){const k=key(w);if(!k)continue;const o=m.get(k);if(o===undefined)m.set(k,w);else if(![].concat(o).includes(w))m.set(k,[].concat(o,w))}DICT[c]=m}}catch(e){DICT={}}return DICT}
-function lev1(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1}
-function lookup(cat,ans,letter){const k=key(ans);if(!k)return null;const pick=v=>{const A=[].concat(v);return A.find(x=>firstL(x)===letter)||A[0]};const L=LEARN[cat]||{};if(L[k]&&firstL(L[k])===letter)return{canon:L[k],src:'learn'};const m=DICT&&DICT[cat];if(!m)return null;if(m.has(k))return{canon:pick(m.get(k)),src:'dict'};if(k.length>=5){for(const[kk,w]of m){if(kk[0]===k[0]&&lev1(kk,k)){const c=pick(w);if(firstL(c)===letter)return{canon:c,src:'fuzzy'}}}}return null}
-const HAT={'Â':'A','Î':'İ','Û':'U'};
-const firstL=s=>{const c=clean(s,60).charAt(0).toLocaleUpperCase('tr-TR');return HAT[c]||c};
-/* ilk harf birebir aynı olmalı: S ile Ş, C ile Ç, G ile Ğ, O ile Ö, U ile Ü, I ile İ farklı harflerdir */
-function firstOk(ans,letter){const f=firstL(ans);if(!f)return'empty';return f===letter?'ok':'no'}
-function decide(r,owner){if(r.letterFail||!r.a)return false;if(r.forced!==undefined)return r.forced;let y=0,n=0;for(const p in(r.votes||{})){if(p===owner)continue;if(r.votes[p]>0)y++;else if(r.votes[p]<0)n++}if(y>n)return true;if(n>y)return false;return r.base}
-function scoreH(h){const pids=Object.keys(h.rows),mult=h.special==='double'?2:1;
-  for(const c of h.cats){for(const p of pids){const r=h.rows[p][c];r.ok=decide(r,p)}
-    const valid=pids.filter(p=>h.rows[p][c].ok),cnt={};for(const p of valid){const k=h.rows[p][c].canon;cnt[k]=(cnt[k]||0)+1}
-    for(const p of pids){const r=h.rows[p][c];r.pts=!r.ok?0:((valid.length===1&&pids.length>1)?20:cnt[r.canon]>1?5:10)*mult}}}
-class Host{
-  constructor(code,pid,nick,from){
-    this.code=code;this.pid=pid;this.t=T(code);this.startedAt=Date.now();
-    this.R={code,hostPid:pid,players:{},settings:{cats:PRESETS.klasik.cats.slice(),custom:[],time:90,rounds:5,stop:true,easy:false,surprise:false,extra:{}},phase:'lobby',round:0,letter:null,used:[],endsAt:0,stopBy:null,special:null,answers:{},hist:[],carry:{},note:null,gameId:null};
-    this.R.players[pid]={pid,nick,last:Date.now(),on:true};
-    if(from)this.adopt(from);
-  }
-  adopt(st){const R=this.R;R.ep=(st.ep||0)+1;R.settings=Object.assign(R.settings,st.settings||{});R.round=st.round||0;R.used=st.used||[];R.letter=st.letter;R.gameId=st.gameId||null;R.phase=(st.phase==='play'||st.phase==='checking')?'results':st.phase;
-    for(const p of st.players||[]){R.players[p.pid]=R.players[p.pid]||{pid:p.pid,nick:p.nick,last:Date.now(),on:p.on};R.carry[p.pid]=p.score||0}
-    if(st.result){R.hist=[st.result];for(const pid in st.result.rows)for(const c in st.result.rows[pid])R.carry[pid]=(R.carry[pid]||0)-(st.result.rows[pid][c].pts||0)}
-    if(R.phase==='results'&&!R.hist.length)R.phase='lobby'}
-  start(){loadDict();client.subscribe(this.t.inbox,{qos:1});this.publish();clearInterval(this.hb);this.hb=setInterval(()=>this.beat(),3000);wake(true)}
-  stop(){clearInterval(this.hb);clearTimeout(this.timer);wake(false)}
-  close(){if(this.closed)return;this.closed=true;this.R.closed=true;this.publish();const T0=this.t,ids=Object.keys(this.R.players);this.stop();
-    const MC=mirrors.map(m=>m.c).filter(Boolean);setTimeout(()=>{for(const c of[client,...MC])try{c.publish(T0.state,'',{qos:1,retain:true});ids.forEach(id=>c.publish(T0.to(id),'',{qos:1,retain:true}))}catch(e){}},1500);LS.set('is2_host',null);H=null;roomClosed('Odayı kapattın.')}
-  save(){LS.set('is2_host',this.R)}
-  finalEnd(){const R=this.R;let e=R.endsAt;for(const p of Object.values(R.players)){const x=(R.settings.extra||{})[p.pid]||0;if(x&&p.on)e=Math.max(e,R.endsAt+x*1000)}return e}
-  personalEnd(pid){return this.R.endsAt+(((this.R.settings.extra||{})[pid])||0)*1000}
-  beat(){if(H!==this){clearInterval(this.hb);return}const R=this.R,now=Date.now();let ch=false;for(const p of Object.values(R.players)){const on=p.pid===this.pid||now-p.last<25000;if(on!==p.on){p.on=on;ch=true}}
-    if(R.hostPid!==this.pid)return;
-    if(R.phase==='play'&&now>this.finalEnd()+300)return this.endRound();
-    if(R.phase==='checking'&&now-(this.checkAt||0)>7000)return this.judge();
-    if(R.phase==='final'){if(!R.closeAt){R.closeAt=now+4*60*1000;ch=true}else if(now>R.closeAt)return this.close()}else if(R.closeAt){R.closeAt=0;ch=true}
-    if(ch||R.phase==='play'||now-(this.lastPub||0)>8000)this.publish()}
-  totals(){const R=this.R,t={};for(const pid in R.players)t[pid]=R.carry[pid]||0;for(const h of R.hist)for(const pid in h.rows)for(const c in h.rows[pid])t[pid]=(t[pid]||0)+(h.rows[pid][c].pts||0);return t}
-  funny(){const out=[];for(const h of this.R.hist)for(const pid in h.rows)for(const c of h.cats){const r=h.rows[pid][c];if(r.a&&!r.ok&&!r.letterFail)out.push({n:h.nicks[pid]||'?',c:catName(c,{settings:this.R.settings}),a:r.a,l:h.letter})}
-    for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out.slice(0,6)}
-  publish(){if(H!==this){clearInterval(this.hb);return}const R=this.R,t=this.totals(),now=Date.now();this.lastPub=now;
-    const players=Object.values(R.players).map(p=>({pid:p.pid,nick:p.nick,score:t[p.pid]||0,on:p.on,host:p.pid===R.hostPid,filled:R.phase==='play'?Object.values(R.answers[p.pid]||{}).filter(Boolean).length:undefined})).sort((a,b)=>b.score-a.score||a.nick.localeCompare(b.nick,'tr'));
-    const h=R.hist[R.hist.length-1];
-    const st={ep:R.ep||0,closed:!!R.closed,closeAt:R.closeAt||0,code:R.code,hostPid:R.hostPid,gameId:R.gameId,phase:R.phase,round:R.round,letter:R.letter,used:R.used,endsAt:R.endsAt,finalEnd:R.phase==='play'?this.finalEnd():0,now,hb:now,stopBy:R.stopBy,special:R.special,settings:R.settings,players,note:R.note,
-      result:(R.phase==='results'||R.phase==='final')&&h?h:null};
-    if(R.phase==='final'){st.hist=R.hist.map(x=>({letter:x.letter}));st.funny=R.finalFunny||(R.finalFunny=this.funny())}
-    pub(this.t.state,st,true);this.save();onState(st)}
-  err(pid,msg){pub(this.t.to(pid),{t:'err',msg})}
-  learnRound(){const h=this.R.hist[this.R.hist.length-1];if(!h)return;for(const pid in h.rows)for(const c of h.cats){const r=h.rows[pid][c];if(r.ok&&r.src==='none'&&CATS[c]){LEARN[c]=LEARN[c]||{};LEARN[c][key(r.a)]=r.a}}LS.set('is2_learn',LEARN)}
-  onMsg(m){const R=this.R;if(!m||typeof m.pid!=='string'||m.pid.length>20)return;const p=R.players[m.pid];
-    if(m.t==='hello'){const nick=clean(m.nick,16);if(!nick)return;
-      if(p){p.last=Date.now();if(!p.on){p.on=true;this.publish()}return}
-      const same=Object.values(R.players).find(x=>tr(x.nick)===tr(nick));
-      if(same){if(same.pid!==this.pid&&(!same.on||Date.now()-same.last>20000)){this.migrate(same.pid,m.pid);return}return this.err(m.pid,'Bu takma ad odada kullanılıyor, başka bir ad seç.')}
-      if(Object.keys(R.players).length>=24)return this.err(m.pid,'Oda dolu.');
-      R.players[m.pid]={pid:m.pid,nick,last:Date.now(),on:true};this.publish();return}
-    if(m.t==='close'&&m.pid===this.pid){this.close();return}
-    if(m.t==='bye'){if(p&&m.pid!==this.pid){delete R.players[m.pid];delete R.answers[m.pid];this.publish()}return}
-    if(!p)return;p.last=Date.now();const host=m.pid===this.pid;
-    switch(m.t){
-    case'settings':{if(!host||R.phase!=='lobby')return;const st=R.settings;
-      let custom=Array.isArray(m.custom)?m.custom.filter(x=>x&&/^c\d{1,6}$/.test(x.id)).map(x=>({id:x.id,name:clean(x.name,20)})).filter(x=>x.name).slice(0,6):st.custom;
-      const ok=id=>CATS[id]||custom.some(x=>x.id===id);
-      const cats=Array.isArray(m.cats)?[...new Set(m.cats.filter(ok))].slice(0,10):st.cats.filter(ok);
-      R.settings={cats:cats.length>=3?cats:st.cats.filter(ok).length>=3?st.cats.filter(ok):PRESETS.klasik.cats.slice(),custom,
-        time:[30,45,60,90,120,180].includes(+m.time)?+m.time:st.time,rounds:[3,5,7,10].includes(+m.rounds)?+m.rounds:st.rounds,
-        stop:!!m.stop,easy:!!m.easy,surprise:!!m.surprise,extra:st.extra||{}};this.publish()}return;
-    case'extra':{if(!host||R.phase!=='lobby'||!R.players[m.target])return;const v=[0,15,30,60].includes(+m.sec)?+m.sec:0;R.settings.extra=Object.assign({},R.settings.extra);if(v)R.settings.extra[m.target]=v;else delete R.settings.extra[m.target];this.publish()}return;
-    case'start':if(host&&R.phase==='lobby'){R.hist=[];R.carry={};R.round=0;R.used=[];R.finalFunny=null;R.gameId=R.code+'-'+Date.now().toString(36);this.startRound()}return;
-    case'ans':{if(m.round!==R.round)return;const okTime=R.phase==='play'||R.phase==='checking';if(!okTime||Date.now()>this.personalEnd(m.pid)+2500)return;
-      const a={};for(const c of R.settings.cats)a[c]=clean(m.a&&m.a[c],40);const prev=Object.values(R.answers[m.pid]||{}).filter(Boolean).length;R.answers[m.pid]=a;
-      if(R.phase==='play'&&Object.values(a).filter(Boolean).length!==prev)this.publishSoon()}return;
-    case'stop':{if(R.phase!=='play'||!R.settings.stop||R.stopBy)return;const a=R.answers[m.pid]||{};if(R.settings.cats.some(c=>!a[c]))return;if(Date.now()<R.endsAt-R.roundTime*1000)return;
-      R.stopBy=p.nick;R.endsAt=Math.min(R.endsAt,Date.now()+10000);this.arm();this.publish()}return;
-    case'vote':{if(R.phase!=='results'||m.target===m.pid)return;const h=R.hist[R.hist.length-1],r=h&&h.rows[m.target]&&h.rows[m.target][m.cat];if(!r||!r.a||r.letterFail)return;
-      r.votes=Object.assign({},r.votes);const v=+m.v;if(v===1||v===-1)r.votes[m.pid]=v;else delete r.votes[m.pid];scoreH(h);this.publish()}return;
-    case'override':{if(!host||R.phase!=='results')return;const h=R.hist[R.hist.length-1],r=h&&h.rows[m.target]&&h.rows[m.target][m.cat];if(!r||!r.a||r.letterFail)return;
-      const cur=decide(r,m.target);r.forced=!cur;r.why=r.forced?'Oda sahibi kabul etti':'Oda sahibi reddetti';
-      if(CATS[m.cat]){const k=key(r.a);LEARN[m.cat]=LEARN[m.cat]||{};if(r.forced)LEARN[m.cat][k]=r.a;else delete LEARN[m.cat][k];LS.set('is2_learn',LEARN)}
-      if(r.forced&&!r.canon)r.canon=key(r.a);scoreH(h);this.publish()}return;
-    case'next':if(host&&R.phase==='results'){this.learnRound();if(R.round>=R.settings.rounds){R.phase='final';this.publish()}else this.startRound()}return;
-    case'endnow':if(host&&R.phase==='results'){this.learnRound();R.phase='final';this.publish()}return;
-    case'lobby':if(host&&(R.phase==='final'||R.phase==='results')){R.phase='lobby';R.hist=[];R.carry={};R.round=0;R.used=[];R.letter=null;R.special=null;R.finalFunny=null;this.publish()}return;
-    case'kick':if(host&&m.target&&m.target!==this.pid&&R.players[m.target]){delete R.players[m.target];delete R.answers[m.target];if(R.settings.extra)delete R.settings.extra[m.target];pub(this.t.to(m.target),{t:'kicked'});this.publish()}return;
-    }
-  }
-  migrate(o,n){const R=this.R,p=R.players[o];delete R.players[o];p.pid=n;p.last=Date.now();p.on=true;R.players[n]=p;
-    if(R.answers[o]){R.answers[n]=R.answers[o];delete R.answers[o]}if(o in R.carry){R.carry[n]=R.carry[o];delete R.carry[o]}
-    const ex=R.settings.extra||{};if(ex[o]){ex[n]=ex[o];delete ex[o]}
-    for(const h of R.hist){if(h.rows[o]){h.rows[n]=h.rows[o];delete h.rows[o]}if(h.nicks&&h.nicks[o]){h.nicks[n]=h.nicks[o];delete h.nicks[o]}for(const pid in h.rows)for(const c in h.rows[pid]){const v=h.rows[pid][c].votes;if(v&&o in v){v[n]=v[o];delete v[o]}}}
-    this.publish()}
-  publishSoon(){if(this.ps)return;this.ps=setTimeout(()=>{this.ps=null;this.publish()},400)}
-  arm(){clearTimeout(this.timer);this.timer=setTimeout(()=>this.endRound(),Math.max(0,this.finalEnd()-Date.now()+200))}
-  startRound(){const R=this.R,base=R.settings.easy?LETTERS.filter(l=>!HARD.includes(l)):LETTERS,pool=base.filter(l=>!R.used.includes(l)),src=pool.length?pool:base,l=src[Math.floor(Math.random()*src.length)];
-    R.used.push(l);R.round++;R.letter=l;R.phase='play';R.stopBy=null;R.note=null;R.answers={};
-    R.special=(R.settings.surprise&&R.round>=2&&Math.random()<.35)?(Math.random()<.5?'double':'fast'):null;
-    R.roundTime=R.special==='fast'?Math.min(30,R.settings.time):R.settings.time;
-    R.endsAt=Date.now()+3500+R.roundTime*1000;this.arm();this.publish()}
-  endRound(){const R=this.R;if(R.phase!=='play')return;clearTimeout(this.timer);R.phase='checking';this.checkAt=Date.now();this.publish();setTimeout(async()=>{await loadDict();this.judge()},2500)}
-  judge(){const R=this.R;if(R.phase!=='checking')return;const letter=R.letter,cats=R.settings.cats.slice(),rows={};
-    for(const pid in R.players){const a=R.answers[pid]||{};rows[pid]={};
-      for(const c of cats){const ans=clean(a[c],40);
-        if(!ans){rows[pid][c]={a:'',base:false,why:'',pts:0};continue}
-        const f=firstOk(ans,letter);if(f==='no'){rows[pid][c]={a:ans,base:false,letterFail:true,why:`"${letter}" harfiyle başlamıyor`,pts:0};continue}
-        if(!CATS[c]){rows[pid][c]={a:ans,base:true,src:'custom',canon:key(ans),why:'Ailenin oyuna kalmış',pts:0,pending:true};continue}
-        const v=lookup(c,ans,letter);
-        if(v&&firstL(v.canon)===letter)rows[pid][c]={a:ans,base:true,src:v.src,why:v.src==='fuzzy'?`"${v.canon}" olarak kabul edildi`:v.src==='learn'?'Daha önce onaylandı':'Sözlükte var',canon:key(v.canon),pts:0};
-        else if(v)rows[pid][c]={a:ans,base:false,letterFail:true,why:`"${letter}" harfiyle başlamıyor`,pts:0};
-        else rows[pid][c]={a:ans,base:false,src:'none',why:'Sözlükte yok; aile oylayabilir',canon:key(ans),pts:0,pending:true};
-      }}
-    const h={round:R.round,letter,cats,special:R.special,rows,nicks:Object.fromEntries(Object.values(R.players).map(p=>[p.pid,p.nick]))};
-    scoreH(h);R.hist.push(h);R.phase='results';
-    R.note=Object.values(rows).some(r=>Object.values(r).some(x=>x.pending))?'Sarı işaretli cevaplar sözlükte yok ya da sizin kategoriniz. 👍 / 👎 ile oylayın: çoğunluk ne derse o!':null;
-    this.publish()}
-}
+let H=null,LEARN=LS.get('is2_learn',{})||{};
+/* yedek yolda oda sahibinin tarayıcısı motoru bu bağlantıyla çalıştırır */
+const NET={alive:h=>H===h,
+  state(h,st){pub(T(h.code).state,st,true);LS.set('is2_host',h.R);onState(st)},
+  to(pid,o){pub(T(sess.code).to(pid),o)},
+  learn0:()=>LEARN,learn(){LS.set('is2_learn',LEARN)},
+  closed(h){wake(false);const T0=T(h.code),ids=Object.keys(h.R.players),MC=mirrors.map(m=>m.c).filter(Boolean),c0=client;setTimeout(()=>{for(const c of[c0,...MC])try{c.publish(T0.state,'',{qos:1,retain:true});ids.forEach(id=>c.publish(T0.to(id),'',{qos:1,retain:true}))}catch(e){}},1500);LS.set('is2_host',null);H=null;roomClosed('Odayı kapattın.')}};
+function hostStart(){client.subscribe(T(H.code).inbox,{qos:1});H.start();wake(true)}
+/* sunucudaki odaya, bu telefonda birikmiş onaylı kelimeleri yolla (mesaj sınırına sığacak kadar) */
+function learnOut(){const o={};let n=0;for(const c in LEARN){o[c]={};for(const k of Object.keys(LEARN[c]).slice(-150)){n+=k.length+LEARN[c][k].length*2+8;if(n>20000)return o;o[c][k]=LEARN[c][k]}}return o}
 let wl=null;async function wake(on){try{if(on&&'wakeLock'in navigator)wl=await navigator.wakeLock.request('screen');else if(wl){wl.release();wl=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(H){wake(true);H.beat()}if(S&&S.phase==='play')sendAnswers(true)}});
 
 /* ================= lobi ================= */
 const isHost=()=>S&&sess&&S.hostPid===sess.pid;
-const link=()=>location.origin+location.pathname+'?oda='+(S?S.code:'')+(brokerIdx?'&b='+brokerIdx:'');
+const link=()=>location.origin+location.pathname+'?oda='+(S?S.code:'')+(brokerIdx&&!(sess&&sess.ws)?'&b='+brokerIdx:'');
 $('#b-copy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(link());b.textContent='Kopyalandı!'}catch(err){b.textContent='Kopyalanamadı, aşağıdaki linki seç'}setTimeout(()=>b.textContent='Linki kopyala',2000)});
-function roomClosed(msg){clearInterval(helloT);try{if(client&&topics)client.unsubscribe([topics.state,topics.fx,topics.inbox,topics.to(sess?sess.pid:'x')])}catch(e){}sess=null;saveSess();S=null;lastPhase=null;topics=null;show('s-enter');$('#e-enter').textContent=msg||'Oda kapandı.';$('#fxbar').classList.remove('on');const b=$('#closebar');if(b)b.style.display='none'}
-function leaveRoom(){if(!sess)return;if(H&&H.pid===sess.pid){if(!confirm('Odayı kapatmak istiyor musun? Herkes odadan çıkar.'))return;H.close()}else{send('bye');roomClosed('Odadan ayrıldın.')}}
+function roomClosed(msg){clearInterval(helloT);try{if(client&&topics)client.unsubscribe([topics.state,topics.fx,topics.inbox,topics.to(sess?sess.pid:'x')])}catch(e){}wsBit();sess=null;saveSess();S=null;lastPhase=null;topics=null;show('s-enter');$('#e-enter').textContent=msg||'Oda kapandı.';$('#fxbar').classList.remove('on');const b=$('#closebar');if(b)b.style.display='none'}
+function leaveRoom(){if(!sess)return;if(H&&H.pid===sess.pid){if(!confirm('Odayı kapatmak istiyor musun? Herkes odadan çıkar.'))return;H.close()}else if(sess.ws&&isHost()){if(!confirm('Odayı kapatmak istiyor musun? Herkes odadan çıkar.'))return;send('close');setTimeout(()=>{if(sess)roomClosed('Odayı kapattın.')},1500)}else{send('bye');roomClosed('Odadan ayrıldın.')}}
 $('#b-leave').addEventListener('click',leaveRoom);
 setInterval(()=>{let b=$('#closebar');if(!S||!sess||S.phase!=='final'||!S.closeAt){if(b)b.style.display='none';return}
   if(!b){b=document.createElement('div');b.id='closebar';b.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:65;display:none;align-items:center;gap:8px;background:rgba(15,35,28,.92);color:#fff;border-radius:999px;padding:6px 6px 6px 14px;font:700 13px Outfit,Nunito,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.35);max-width:calc(100% - 28px)';
@@ -263,7 +159,7 @@ $('#l-cats').addEventListener('click',e=>{const x=e.target.closest('[data-del]')
 $('#l-presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||!isHost())return;const p=PRESETS[b.dataset.p];sendSettings({cats:p.cats.slice(),time:p.time,easy:p.easy,surprise:p.surprise})});
 $('#l-addcat').addEventListener('submit',e=>{e.preventDefault();if(!isHost())return;const n=clean($('#l-newcat').value,20);if(!n)return;const cu=(S.settings.custom||[]);if(cu.length>=6){$('#l-newcat').value='';return}
   const id='c'+Math.floor(Math.random()*1e6);const cats=curSettings().cats;sendSettings({custom:cu.concat([{id,name:n}]),cats:cats.length<10?cats.concat([id]):cats});$('#l-newcat').value=''});
-$('#b-start').addEventListener('click',()=>send('start'));
+$('#b-start').addEventListener('click',()=>send('start',sess&&sess.ws?{learn:learnOut()}:{}));
 $('#l-players').addEventListener('click',e=>{const k=e.target.closest('[data-kick]');if(k){send('kick',{target:k.dataset.kick});return}
   const x=e.target.closest('[data-ex]');if(x){const cur=(S.settings.extra||{})[x.dataset.ex]||0,nx={0:15,15:30,30:60,60:0}[cur];send('extra',{target:x.dataset.ex,sec:nx})}});
 function renderLobby(){
@@ -279,7 +175,7 @@ function renderLobby(){
   $('#l-presets').style.display=h?'':'none';$('#l-addcat').style.display=h?'':'none';
   $('#l-hostnote').textContent=h?'· en az 3, en çok 10 kategori':'· oda sahibi belirler';
   $('#b-start').style.display=h?'':'none';
-  $('#l-wait').textContent=h?'Oyun senin cihazından yönetilir: oyun boyunca bu sayfayı açık tut.':'Oda sahibinin oyunu başlatması bekleniyor…';
+  $('#l-wait').textContent=h&&sess.ws?'Oyun sunucuda çalışır: telefonun kilitlense ya da bir an internetin gitse de oyun kaldığı yerden sürer.':h?'Oyun senin cihazından yönetilir: oyun boyunca bu sayfayı açık tut.':'Oda sahibinin oyunu başlatması bekleniyor…';
 }
 
 /* ================= oyun ================= */
@@ -308,7 +204,7 @@ function renderPlay(){
 const ALPH='ABCÇDEFGHİKLMNOÖPRSŞTUÜVYZ';
 let locked=false;
 function tick(){requestAnimationFrame(tick);updConn();
-  if(S&&sess&&S.hostPid!==sess.pid){const stale=Date.now()-stateAt>45000&&S.phase!=='final';$('#takeover').style.display=stale?'block':'none'}else $('#takeover').style.display='none';
+  if(S&&sess&&S.hostPid!==sess.pid&&!sess.ws){const stale=Date.now()-stateAt>45000&&S.phase!=='final';$('#takeover').style.display=stale?'block':'none'}else $('#takeover').style.display='none';
   if(!S||S.phase!=='play'||builtRound!==S.round)return;
   const rt=(S.special==='fast'?Math.min(30,S.settings.time):S.settings.time)*1000,end=myEnd(),startAt=S.endsAt-rt,t=now(),L=$('#p-letter');
   if(t<startAt&&!S.stopBy){L.textContent=ALPH[Math.floor(t/90)%ALPH.length];$('#p-hint').textContent='Harf seçiliyor…';$('#p-time').textContent=Math.max(1,Math.ceil((startAt-t)/1000));$('#p-time').className='time';$('#p-tfill').style.width='100%';return}
@@ -321,7 +217,7 @@ requestAnimationFrame(tick);
 function muted(){try{return localStorage.getItem('aos_mute')==='1'}catch(e){return false}}
 let AC=null;function beep(f,d,v=.12){if(muted())return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 document.addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}},{once:true});
-$('#takeover').addEventListener('click',()=>{if(!S||H)return;H=new Host(S.code,sess.pid,sess.nick,S);H.R.hostPid=sess.pid;sess.host=true;saveSess();H.start()});
+$('#takeover').addEventListener('click',()=>{if(!S||H)return;H=new Host(S.code,sess.pid,sess.nick,S,NET);H.R.hostPid=sess.pid;sess.host=true;saveSess();hostStart()});
 
 /* ================= cevapları tek tek açma ================= */
 let rvDone=LS.get('is2_rv',''),rvTimers=[];
@@ -434,7 +330,7 @@ function renderChat(){const l=$('#chatlog');l.innerHTML=chatLog.map(x=>`<div><b>
 /* ================= yönlendirici ================= */
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo({top:0})}
 function show2(id){if($('#s-hist').classList.contains('on'))return;if(!$('#'+id).classList.contains('on'))show(id)}
-function render(){const bl=document.getElementById("b-leave");if(bl)bl.textContent=isHost()?"Odayı kapat":"Odadan ayrıl";if(!S||!sess)return;const ph=S.phase;$('#hostpin').style.display=isHost()?'flex':'none';
+function render(){const bl=document.getElementById("b-leave");if(bl)bl.textContent=isHost()?"Odayı kapat":"Odadan ayrıl";if(!S||!sess)return;const ph=S.phase;$('#hostpin').style.display=H?'flex':'none';
   if(lastPhase==='play'&&ph!=='play')sendAnswers(true);
   if(ph!=='results')stopReveal();
   if(ph==='lobby'){show2('s-lobby');renderLobby()}
@@ -448,10 +344,11 @@ function render(){const bl=document.getElementById("b-leave");if(bl)bl.textConte
 /* ================= açılışta oturumu sürdür ================= */
 (async()=>{
   if(!sess||!sess.code||(qCode&&qCode!==sess.code))return;
+  if(sess.ws){if(!window.Baglan||!Baglan.acik)return;const r=await Baglan.gir({oyun:'isim',code:sess.code,pid:sess.pid,nick:sess.nick,T,israr:true});if(r.client&&sess){client=r.client;attachClient(sess.code)}else if(r.msg){sess=null;saveSess();$('#e-enter').textContent=r.kod==='yok'?'Önceki oda kapanmış. Yeni oda kurabilirsin.':r.msg}return}
   try{await connect([sess.b||0,0,1,2,3].filter((v,i,a)=>a.indexOf(v)===i))}catch(e){$('#e-enter').textContent='Oyun sunucusuna bağlanılamadı. Sayfayı yenileyip tekrar dene.';return}
-  if(sess.host){const saved=LS.get('is2_host',null);H=new Host(sess.code,sess.pid,sess.nick);
+  if(sess.host){const saved=LS.get('is2_host',null);H=new Host(sess.code,sess.pid,sess.nick,null,NET);
     if(saved&&saved.code===sess.code){H.R=saved;H.R.settings.extra=H.R.settings.extra||{};if(H.R.phase==='checking')setTimeout(()=>H.judge(),2500)}
-    attachClient(sess.code);H.start()}
+    attachClient(sess.code);hostStart()}
   else attachClient(sess.code);
 })();
 }
