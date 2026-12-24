@@ -125,6 +125,8 @@ async function enter(create){
 }
 $('#f-enter').addEventListener('submit',ev=>{ev.preventDefault();enter(false)});
 $('#b-create').addEventListener('click',()=>enter(true));
+/* açık odalar listesinden gelindiyse ve takma ad belliyse doğrudan gir */
+if(qCode&&qp.get('gir')&&$('#nick').value&&!(sess&&sess.code===qCode))setTimeout(()=>enter(false),0);
 
 /* ================= ODA SAHİBİ (oyun motoru) ================= */
 let H=null,LEARN=LS.get('is2_learn',{})||{};
