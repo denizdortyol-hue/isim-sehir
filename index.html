@@ -58,6 +58,7 @@ h3.h{font-size:24px;margin-bottom:10px}
 .av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 18px Outfit,sans-serif}
 #mute svg{width:24px;height:24px}.ik{display:inline-block;width:26px;height:26px;vertical-align:middle}.ik svg{width:100%;height:100%}#hostpin svg{width:15px;height:15px}#hostpin{max-width:calc(100% - 112px)!important}
 .top{padding-right:104px!important}
+.top a.home{color:#fff;text-decoration:none;font-weight:800;opacity:.9;font-size:15px}
 </style>
 </head>
 <body>
@@ -134,12 +135,8 @@ h3.h{font-size:24px;margin-bottom:10px}
 .sw small{display:block;color:var(--mut);font-weight:700}
 </style>
 <section class="scr" id="s-lobby">
-  <div class="top"><div class="lg"><i>İ</i>İsim Şehir</div><span class="chip" id="l-count"></span></div>
-  <div class="card">
-    <div class="code"><div><div class="mut b" style="font-size:18px">Oda kodu</div><b id="l-code"></b></div><div class="mut" style="max-width:16em;font-weight:700">Linki ailene gönder; takma adlarını yazıp katılsınlar.</div></div>
-    <div class="share"><button class="btn ghost" id="b-copy">Linki kopyala</button><a class="btn" id="b-wa" target="_blank" rel="noopener">WhatsApp’ta paylaş</a></div>
-    <p class="mut" id="l-link" style="word-break:break-all;margin:10px 0 0;font-size:14px"></p>
-  </div>
+  <div class="top"><a class="home" href="../">← Oyun Salonu</a><span class="chip" id="l-count"></span></div>
+  <div class="card" id="l-share"><b id="l-code"></b></div>
   <div class="card"><h3 class="h">Oyuncular</h3><p class="mut" id="l-exhint" style="margin:-4px 0 10px;font-weight:700;font-size:14px"></p><ul class="plist" id="l-players"></ul></div>
   <div class="card">
     <h3 class="h">Ayarlar <span class="mut" id="l-hostnote" style="font:700 14px Nunito"></span></h3>
@@ -279,14 +276,9 @@ h3.h{font-size:24px;margin-bottom:10px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
 </style>
 <section class="scr" id="s-final">
-  <div class="hero" style="padding-bottom:4px"><h1 style="font-size:clamp(38px,10vw,60px)" id="f-title">Şampiyon!</h1><p id="f-sub"></p></div>
-  <div class="pod" id="f-pod"></div>
+  <div class="top"><a class="home" href="../">← Oyun Salonu</a><span class="chip">Oyun bitti</span></div>
   <div class="card"><h3 class="h">Final tablosu</h3><ol class="board" id="f-board"></ol></div>
-  <div class="card" id="f-funnycard"><h3 class="h">Gecenin en komik cevapları 😂</h3><ul class="funny" id="f-funny"></ul></div>
-  <div class="row"><button class="btn" id="b-card">📸 Sonuç kartını paylaş</button><button class="btn ghost" id="b-hist2"><span class="ik" data-ik="kupa"></span>Şampiyonluk tablosu</button></div>
-  <div style="height:12px"></div>
-  <button class="btn dark wide" id="b-again" style="min-height:60px;font-size:22px">Yeni oyun</button>
-  <p id="f-wait" style="color:#fff;text-align:center;font-weight:800"></p>
+  <div class="row"><button class="btn ghost" id="b-hist2"><span class="ik" data-ik="kupa"></span>Şampiyonluk tablosu</button></div>
 </section>
 
 <!-- ================= ŞAMPİYONLUK ================= -->
@@ -362,9 +354,10 @@ h3.h{font-size:24px;margin-bottom:10px}
 <script src="../ortak/ikon.js?v=1"></script>
 <script src="../ortak/salon.js?v=1"></script>
 <script src="../ortak/sunucu.js?v=1"></script>
+<script src="../ortak/ekran.js?v=1"></script>
 <script src="../ortak/baglan.js?v=1"></script>
 <script src="../isim/motor.js?v=1"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 <script src="../ortak/tamekran.js?v=1"></script>
 </body>
 </html>
